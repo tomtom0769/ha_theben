@@ -60,22 +60,13 @@ from .const import (
     CONF_KNX_SECURE_USER_ID,
     CONF_KNX_SECURE_USER_PASSWORD,
     CONF_CONNECTOR_TYPE,
-    CONF_MESH_APP_KEY,
     CONF_MESH_ELEMENTS,
     CONF_MESH_FILE,
-    CONF_MESH_IDLE_DISCONNECT,
-    CONF_MESH_IV_INDEX,
-    CONF_MESH_NET_KEY,
     CONF_MESH_POLL_INTERVAL,
-    CONF_MESH_RETRANSMITS,
-    CONF_MESH_SRC,
-    CONF_MESH_TTL,
     CONF_MESH_STACK,
     CONF_MESH_CONTEXT,
     CONF_MESH_BLE_ADDRESS,
-    MESH_STACK_SERIES_540,
     MESH_STACK_DEVICE_540,
-    DEFAULT_MESH_STACK,
     CONF_PROJECT_DELETE,
     CONF_PROJECT_FILE,
     CONF_PROJECT_SELECTION,
@@ -85,10 +76,7 @@ from .const import (
     CONNECTOR_LUXORLIVING,
     CONNECTOR_LUXORLIVING_IP1,
     CONNECTOR_LUXORLIVING_SMARTSTART,
-    DEFAULT_MESH_IDLE_DISCONNECT,
-    DEFAULT_MESH_RETRANSMITS,
     DEFAULT_MESH_POLL_INTERVAL,
-    DEFAULT_MESH_TTL,
     DEFAULT_KNX_PORT,
     CONF_SMARTSTART_POLL_INTERVAL,
     DEFAULT_SMARTSTART_POLL_INTERVAL,
@@ -109,7 +97,6 @@ from .theben_integration import (
 )
 from .luxor_living.interface import ThebenInterfaceAuthenticationError, ThebenInterfaceError
 from .lxtools.parser import parse_lxp_text
-from .series_540.mesh.export import ExportError, MeshExport, parse as parse_mesh_export
 from .device_540.context_import import ContextImportError, parse_context_json
 
 try:
@@ -191,13 +178,6 @@ def _read_mesh_upload(hass: Any, upload_id: str) -> str:
         return path.read_text("utf-8")
 
 
-def _mesh_unique_id(export: MeshExport) -> str:
-    """Return a non-secret stable identity for a Bluetooth Mesh export."""
-    if export.uuid:
-        return export.uuid
-    return hashlib.sha256(b"theben-mesh-identity-v1\0" + export.net_key).hexdigest()
-
-
 def _context_unique_id(net_key: bytes) -> str:
     """Return a non-secret stable identity for a mesh context import."""
     return hashlib.sha256(b"theben-device-540-identity-v1\0" + net_key).hexdigest()
@@ -219,30 +199,6 @@ def _context_display_name(context: dict[str, Any]) -> str:
     if node_names:
         return f"{len(context['nodes'])} node(s): {', '.join(node_names)}"
     return "Bluetooth Mesh"
-
-
-def _configured_mesh_sources(hass: Any, net_key: bytes) -> set[int]:
-    """Return source addresses reserved by existing entries for this mesh."""
-    config_entries = getattr(hass, "config_entries", None)
-    async_entries = getattr(config_entries, "async_entries", None)
-    if not callable(async_entries):
-        return set()
-    sources: set[int] = set()
-    for entry in async_entries(DOMAIN):
-        data = getattr(entry, "data", {}) or {}
-        if data.get(CONF_CONNECTOR_TYPE) != CONNECTOR_BLUETOOTH_MESH:
-            continue
-        try:
-            if bytes.fromhex(str(data.get(CONF_MESH_NET_KEY, ""))) == net_key:
-                sources.add(int(data[CONF_MESH_SRC]))
-        except (TypeError, ValueError):
-            continue
-    return sources
-
-
-def _suggest_mesh_source(hass: Any, export: MeshExport) -> int:
-    """Allocate an export-local source address not used by another entry."""
-    return export.suggest_src(_configured_mesh_sources(hass, export.net_key))
 
 
 def _configured_project_path(entry: Any) -> str:
@@ -353,29 +309,6 @@ def _mesh_file_selector() -> Any:
     if selector_config is not None:
         return file_selector(selector_config(accept=".json,application/json,.tpf"))
     return file_selector({"accept": ".json,application/json,.tpf"})
-
-
-def _mesh_stack_selector() -> Any:
-    """Return a selector choosing between the series_540 and device_540 stacks."""
-    options = [MESH_STACK_SERIES_540, MESH_STACK_DEVICE_540]
-    if selector is not None and hasattr(selector, "SelectSelector"):
-        select_selector = selector.SelectSelector
-        select_config = getattr(selector, "SelectSelectorConfig", None)
-        select_option = getattr(selector, "SelectOptionDict", dict)
-        built = [select_option(value=option, label=option) for option in options]
-        if select_config is not None:
-            try:
-                return select_selector(select_config(options=built))
-            except TypeError:
-                try:
-                    return select_selector(select_config(options=options))
-                except TypeError:
-                    pass
-        try:
-            return select_selector({"options": built})
-        except TypeError:
-            return select_selector()
-    return vol.In(options)
 
 
 def _mesh_ble_candidates(hass: Any, context: dict[str, Any]) -> list[dict[str, str]]:
@@ -592,7 +525,6 @@ class LuxorLivingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 1
 
     def __init__(self) -> None:
-        self._mesh_export: MeshExport | None = None
         self._mesh_error_detail = ""
         self._mesh_context: dict[str, Any] | None = None
         self._pending_project_file = ""
@@ -859,77 +791,31 @@ class LuxorLivingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         )
 
     async def async_step_bluetooth_mesh(self, user_input: dict[str, Any] | None = None):
-        """Import a mesh context or app export and configure a local 540 Series Connector."""
+        """Import a mesh context or Trim project file and configure a 540 Series Connector."""
         errors: dict[str, str] = {}
         if user_input is not None:
-            mesh_stack = user_input.get(CONF_MESH_STACK, DEFAULT_MESH_STACK)
             upload_id = _uploaded_project_id(user_input.get(CONF_MESH_FILE))
             if not upload_id:
                 errors[CONF_MESH_FILE] = "invalid_mesh_export"
             else:
                 try:
                     text = await self.hass.async_add_executor_job(_read_mesh_upload, self.hass, upload_id)
-                    if mesh_stack == MESH_STACK_DEVICE_540:
-                        context = await self.hass.async_add_executor_job(parse_context_json, text)
-                        self._mesh_context = context
-                        return await self.async_step_bluetooth_mesh_device_540()
-                    self._mesh_export = await self.hass.async_add_executor_job(parse_mesh_export, text)
-                except ExportError as err:
-                    self._mesh_error_detail = str(err)
-                    errors[CONF_MESH_FILE] = "invalid_mesh_export"
+                    context = await self.hass.async_add_executor_job(parse_context_json, text)
                 except ContextImportError as err:
                     self._mesh_error_detail = str(err)
                     errors[CONF_MESH_FILE] = "invalid_mesh_export"
                 except Exception:  # noqa: BLE001
-                    LOGGER.exception("Could not read Bluetooth Mesh export")
+                    LOGGER.exception("Could not read Bluetooth Mesh context")
                     errors[CONF_MESH_FILE] = "mesh_export_read_error"
                 else:
-                    if hasattr(self, "async_set_unique_id"):
-                        await self.async_set_unique_id(_mesh_unique_id(self._mesh_export))
-                        if hasattr(self, "_abort_if_unique_id_configured"):
-                            self._abort_if_unique_id_configured()
-                    elements = [
-                        {
-                            "address": element.address,
-                            "name": element.name,
-                            "mode": element.mode,
-                            "node": node.name,
-                        }
-                        for node in self._mesh_export.nodes
-                        for element in node.controllable
-                    ]
-                    try:
-                        net_key, app_key = self._mesh_export.keys_for_elements(
-                            [element["address"] for element in elements]
-                        )
-                    except ExportError:
-                        errors["base"] = "mesh_elements_incompatible_keys"
-                    else:
-                        return self.async_create_entry(
-                            title=f"540 Series - {self._mesh_export.name}",
-                            data={
-                                CONF_CONNECTOR_TYPE: CONNECTOR_BLUETOOTH_MESH,
-                                CONF_MESH_STACK: MESH_STACK_SERIES_540,
-                                CONF_MESH_NET_KEY: net_key.hex(),
-                                CONF_MESH_APP_KEY: app_key.hex(),
-                                CONF_MESH_IV_INDEX: self._mesh_export.iv_index,
-                                CONF_MESH_SRC: _suggest_mesh_source(self.hass, self._mesh_export),
-                                CONF_MESH_ELEMENTS: elements,
-                            },
-                            options={
-                                CONF_MESH_TTL: DEFAULT_MESH_TTL,
-                                CONF_MESH_RETRANSMITS: DEFAULT_MESH_RETRANSMITS,
-                                CONF_MESH_IDLE_DISCONNECT: DEFAULT_MESH_IDLE_DISCONNECT,
-                                CONF_MESH_POLL_INTERVAL: DEFAULT_MESH_POLL_INTERVAL,
-                            },
-                        )
+                    self._mesh_context = context
+                    return await self.async_step_bluetooth_mesh_device_540()
 
         return self.async_show_form(
             step_id="bluetooth_mesh",
             data_schema=vol.Schema(
                 {
                     vol.Required(CONF_MESH_FILE): _mesh_file_selector(),
-                    vol.Required(CONF_MESH_STACK, default=DEFAULT_MESH_STACK): _mesh_stack_selector(),
                 }
             ),
             errors=errors,
@@ -1092,7 +978,7 @@ class LuxorLivingOptionsFlow(config_entries.OptionsFlow):
         )
 
     async def async_step_bluetooth_mesh_settings(self, user_input: dict[str, Any] | None = None):
-        """Configure 540 Series Connector radio behaviour."""
+        """Configure the 540 Series Connector polling interval."""
         current = getattr(self.config_entry, "options", {}) or {}
         if user_input is not None:
             return self.async_create_entry(title="", data=_updated_options(self.config_entry, **user_input))
@@ -1100,17 +986,6 @@ class LuxorLivingOptionsFlow(config_entries.OptionsFlow):
             step_id="bluetooth_mesh_settings",
             data_schema=vol.Schema(
                 {
-                    vol.Optional(CONF_MESH_TTL, default=current.get(CONF_MESH_TTL, DEFAULT_MESH_TTL)): vol.All(
-                        int, vol.Range(min=0, max=127)
-                    ),
-                    vol.Optional(
-                        CONF_MESH_RETRANSMITS,
-                        default=current.get(CONF_MESH_RETRANSMITS, DEFAULT_MESH_RETRANSMITS),
-                    ): vol.All(int, vol.Range(min=1, max=6)),
-                    vol.Optional(
-                        CONF_MESH_IDLE_DISCONNECT,
-                        default=current.get(CONF_MESH_IDLE_DISCONNECT, DEFAULT_MESH_IDLE_DISCONNECT),
-                    ): vol.All(int, vol.Range(min=0, max=600)),
                     vol.Optional(
                         CONF_MESH_POLL_INTERVAL,
                         default=current.get(CONF_MESH_POLL_INTERVAL, DEFAULT_MESH_POLL_INTERVAL),

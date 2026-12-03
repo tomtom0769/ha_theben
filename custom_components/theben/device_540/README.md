@@ -1,6 +1,6 @@
 # device_540 Mesh-Stack für Theben 540er Serie
 
-Parallele Implementierung zu [`series_540`](../series_540) auf Basis des
+Implementierung auf Basis des
 BLE-Mesh-Test-Harness (`device-540` / `mesh-gatt` / `ble-gatt-client`,
 unter `lib/` eingebettet).
 

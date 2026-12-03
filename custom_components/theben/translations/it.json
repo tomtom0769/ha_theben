@@ -31,17 +31,9 @@
       },
       "bluetooth_mesh": {
         "title": "Importa configurazione serie 540",
-        "description": "Esporta il progetto Bluetooth Mesh dall'app Theben/ELPA e carica il relativo file JSON. Contiene le credenziali necessarie per il controllo locale.",
+        "description": "Carica un file mesh_context.json o un file di progetto Trim Theben (.tpf). Contiene le credenziali necessarie per il controllo locale.",
         "data": {
-          "mesh_file": "File di esportazione Mesh (.json)",
-          "mesh_stack": "Stack mesh (tipo di connettore serie 540)"
-        }
-      },
-      "bluetooth_mesh_devices": {
-        "title": "Scegli i dispositivi della serie 540",
-        "description": "Trovati {count} dispositivi controllabili. Home Assistant utilizzerà l'indirizzo Mesh {src}.",
-        "data": {
-          "mesh_selected": "Dispositivi da aggiungere"
+          "mesh_file": "File di contesto Mesh (.json o .tpf)"
         }
       }
     },
@@ -51,7 +43,6 @@
       "project_file_access_error": "Impossibile leggere o copiare il file di progetto",
       "invalid_mesh_export": "L'esportazione della serie 540 non è valida: {error_detail}",
       "mesh_export_read_error": "Impossibile leggere l'esportazione della serie 540",
-      "mesh_elements_incompatible_keys": "I dispositivi selezionati non condividono una chiave applicativa Mesh compatibile",
       "missing_interface_settings": "Inserisci la password dell'interfaccia oppure lascia vuoto l'host per saltare la configurazione dell'interfaccia",
       "interface_connection_failed": "Il controllo della connessione dell'interfaccia LUXORliving non è riuscito",
       "interface_tunnel_enable_failed": "Impossibile abilitare il tunnel LUXORliving",
@@ -118,11 +109,8 @@
       },
       "bluetooth_mesh_settings": {
         "title": "Impostazioni serie 540",
-        "description": "Regola il comportamento della radio Bluetooth Mesh locale.",
+        "description": "Regola l'intervallo di polling dello stato del Bluetooth Mesh locale.",
         "data": {
-          "mesh_ttl": "TTL (salti Mesh)",
-          "mesh_retransmits": "Ritrasmissioni per comando",
-          "mesh_idle_disconnect": "Disconnetti dopo inattività (secondi; 0 resta connesso)",
           "mesh_poll_interval": "Intervallo di polling dello stato (secondi; 0 disabilita il polling)"
         }
       },

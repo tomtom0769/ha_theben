@@ -94,7 +94,7 @@ def _resolve_bleak_client_class():
 def _ha_client_factory(hass) -> Callable:
     """Build a BleakClient factory backed by Home Assistant's bluetooth.
 
-    Uses ``bleak_retry_connector.establish_connection`` (like series_540) so
+    Uses ``bleak_retry_connector.establish_connection`` so
     the connection is registered with HA's bluetooth manager — raw
     ``BleakClient.connect()`` connections get reclaimed by HA otherwise.
     """

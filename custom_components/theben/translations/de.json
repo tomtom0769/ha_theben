@@ -31,17 +31,9 @@
       },
       "bluetooth_mesh": {
         "title": "540-Series-Konfiguration importieren",
-        "description": "Exportieren Sie das Mesh-Projekt aus der Theben/ELPA-App und laden Sie dessen JSON-Datei hoch. Sie enthält die Zugangsdaten für die lokale Steuerung.",
+        "description": "Laden Sie eine mesh_context.json-Datei oder eine Theben-Trim-Projektdatei (.tpf) hoch. Sie enthält die Zugangsdaten für die lokale Steuerung.",
         "data": {
-          "mesh_file": "Mesh-Exportdatei (.json)",
-          "mesh_stack": "Mesh-Stack (540-Series-Connectortyp)"
-        }
-      },
-      "bluetooth_mesh_devices": {
-        "title": "540-Series-Geräte auswählen",
-        "description": "{count} steuerbare Geräte gefunden. Home Assistant verwendet die Mesh-Adresse {src}.",
-        "data": {
-          "mesh_selected": "Hinzuzufügende Geräte"
+          "mesh_file": "Mesh-Kontextdatei (.json oder .tpf)"
         }
       }
     },
@@ -51,7 +43,6 @@
       "project_file_access_error": "Projektdatei konnte nicht gelesen oder kopiert werden",
       "invalid_mesh_export": "Der 540-Series-Export ist ungültig: {error_detail}",
       "mesh_export_read_error": "Der 540-Series-Export konnte nicht gelesen werden",
-      "mesh_elements_incompatible_keys": "Die ausgewählten Geräte verwenden keinen gemeinsamen kompatiblen Mesh-Anwendungsschlüssel",
       "missing_interface_settings": "Geben Sie das Schnittstellenpasswort ein oder lassen Sie den Host leer, um die Einrichtung zu überspringen",
       "interface_connection_failed": "Die Verbindungsprüfung der LUXORliving-Schnittstelle ist fehlgeschlagen",
       "interface_tunnel_enable_failed": "Das LUXORliving-Tunneling konnte nicht aktiviert werden",
@@ -118,11 +109,8 @@
       },
       "bluetooth_mesh_settings": {
         "title": "540-Series-Einstellungen",
-        "description": "Passen Sie das Verhalten des lokalen Bluetooth Mesh an.",
+        "description": "Passen Sie das Intervall der Statusabfrage des lokalen Bluetooth Mesh an.",
         "data": {
-          "mesh_ttl": "TTL (Mesh-Sprünge)",
-          "mesh_retransmits": "Wiederholungen pro Befehl",
-          "mesh_idle_disconnect": "Nach Leerlauf trennen (Sekunden; 0 bleibt verbunden)",
           "mesh_poll_interval": "Statusabfrageintervall (Sekunden; 0 deaktiviert Abfragen)"
         }
       },

@@ -31,17 +31,9 @@
       },
       "bluetooth_mesh": {
         "title": "540-serieconfiguratie importeren",
-        "description": "Exporteer het mesh-project uit de Theben/ELPA-app en upload het JSON-bestand.",
+        "description": "Upload een mesh_context.json-bestand of een Theben Trim-projectbestand (.tpf). Het bevat de inloggegevens voor lokale aansturing.",
         "data": {
-          "mesh_file": "Mesh-exportbestand (.json)",
-          "mesh_stack": "Mesh-stack (540-serie connectortype)"
-        }
-      },
-      "bluetooth_mesh_devices": {
-        "title": "540-serieapparaten kiezen",
-        "description": "{count} bestuurbare apparaten gevonden. Home Assistant gebruikt mesh-adres {src}.",
-        "data": {
-          "mesh_selected": "Toe te voegen apparaten"
+          "mesh_file": "Mesh-contextbestand (.json of .tpf)"
         }
       }
     },
@@ -51,7 +43,6 @@
       "project_file_access_error": "Projectbestand kon niet worden gelezen of gekopieerd",
       "invalid_mesh_export": "De 540-serie-export is ongeldig: {error_detail}",
       "mesh_export_read_error": "De 540-serie-export kon niet worden gelezen",
-      "mesh_elements_incompatible_keys": "De geselecteerde apparaten delen geen compatibele Mesh-applicatiesleutel",
       "missing_interface_settings": "Voer het interfacewachtwoord in of laat de host leeg om de instelling over te slaan",
       "interface_connection_failed": "De verbindingscontrole van de LUXORliving-interface is mislukt",
       "interface_tunnel_enable_failed": "De IP1-tunnel kon niet worden ingeschakeld",
@@ -118,11 +109,8 @@
       },
       "bluetooth_mesh_settings": {
         "title": "540-serie-instellingen",
-        "description": "Pas het lokale Bluetooth Mesh-radiogedrag aan.",
+        "description": "Pas het interval voor statuspolling van het lokale Bluetooth Mesh aan.",
         "data": {
-          "mesh_ttl": "TTL (mesh-sprongen)",
-          "mesh_retransmits": "Herhalingen per opdracht",
-          "mesh_idle_disconnect": "Verbreken na inactiviteit (seconden; 0 blijft verbonden)",
           "mesh_poll_interval": "Interval voor statuspolling (seconden; 0 schakelt polling uit)"
         }
       },

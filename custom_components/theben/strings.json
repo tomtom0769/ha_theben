@@ -52,9 +52,9 @@
       },
       "bluetooth_mesh": {
         "title": "Import 540 Series configuration",
-        "description": "Export the Bluetooth Mesh project from the Theben/ELPA app and upload its JSON file. It contains the credentials required for local control.",
+        "description": "Upload a mesh_context.json file or a Theben Trim project file (.tpf). It contains the credentials required for local control.",
         "data": {
-          "mesh_file": "Mesh export file (.json)"
+          "mesh_file": "Mesh context file (.json or .tpf)"
         }
       }
     },
@@ -64,7 +64,6 @@
       "project_file_access_error": "Project file could not be read or copied",
       "invalid_mesh_export": "The 540 Series export is not valid: {error_detail}",
       "mesh_export_read_error": "The 540 Series export could not be read",
-      "mesh_elements_incompatible_keys": "The controllable devices do not share one compatible mesh application key and cannot be added to one connector",
       "missing_interface_settings": "Enter the interface password or leave the host empty to skip interface setup",
       "interface_connection_failed": "The LUXORliving interface connection check failed",
       "interface_tunnel_enable_failed": "The LUXORliving tunnel could not be enabled",
@@ -136,11 +135,9 @@
       },
       "bluetooth_mesh_settings": {
         "title": "540 Series settings",
-        "description": "Adjust local Bluetooth Mesh radio behaviour.",
+        "description": "Adjust the local Bluetooth Mesh status polling interval.",
         "data": {
-          "mesh_ttl": "TTL (mesh hops)",
-          "mesh_retransmits": "Retransmissions per command",
-          "mesh_idle_disconnect": "Disconnect after idle (seconds; 0 stays connected)"
+          "mesh_poll_interval": "State polling interval (seconds; 0 disables polling)"
         }
       }
     },

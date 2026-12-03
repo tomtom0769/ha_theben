@@ -43,32 +43,18 @@ from .const import (
     CONNECTOR_LUXORLIVING,
     CONNECTOR_LUXORLIVING_IP1,
     CONNECTOR_LUXORLIVING_SMARTSTART,
-    CONF_MESH_APP_KEY,
     CONF_MESH_ELEMENTS,
-    CONF_MESH_IDLE_DISCONNECT,
     CONF_MESH_POLL_INTERVAL,
-    CONF_MESH_IV_INDEX,
-    CONF_MESH_NET_KEY,
-    CONF_MESH_RETRANSMITS,
-    CONF_MESH_SRC,
-    CONF_MESH_TTL,
-    CONF_MESH_STACK,
     CONF_MESH_CONTEXT,
     CONF_MESH_BLE_ADDRESS,
-    MESH_STACK_DEVICE_540,
-    DEFAULT_MESH_STACK,
     DEVICE_540_COORDINATOR,
-    DEFAULT_MESH_IDLE_DISCONNECT,
     DEFAULT_MESH_POLL_INTERVAL,
-    DEFAULT_MESH_RETRANSMITS,
-    DEFAULT_MESH_TTL,
     CONF_PROJECT_SELECTION,
     CONF_PROJECT_UPLOAD,
     DOMAIN,
     PLATFORMS,
     PROJECT_STORAGE_DIRS,
     RUNTIME_DATA,
-    MESH_COORDINATOR,
 )
 from .knx import IKNXInterface, KNXInterface, KNXInterfaceConfig
 from .luxor_living.interface import (
@@ -773,36 +759,17 @@ async def async_setup_entry(hass: Any, entry: Any) -> bool:
 
 
 async def _async_setup_bluetooth_mesh_entry(hass: Any, entry: Any) -> bool:
-    """Set up the local Bluetooth Mesh proxy connector."""
+    """Set up the local 540 Series Bluetooth Mesh proxy connector."""
     coordinator = None
-    mesh_stack = (getattr(entry, "data", {}) or {}).get(CONF_MESH_STACK, DEFAULT_MESH_STACK)
     try:
-        if mesh_stack == MESH_STACK_DEVICE_540:
-            from .device_540.coordinator import Device540MeshCoordinator
-            data = getattr(entry, "data", {}) or {}
-            options = getattr(entry, "options", {}) or {}
-            coordinator = Device540MeshCoordinator(
-                hass,
-                storage_key=getattr(entry, "unique_id", None) or entry.entry_id,
-                context_json=data.get(CONF_MESH_CONTEXT),
-                ble_address=data.get(CONF_MESH_BLE_ADDRESS, ""),
-                poll_interval=int(options.get(CONF_MESH_POLL_INTERVAL, DEFAULT_MESH_POLL_INTERVAL)),
-                elements=data.get(CONF_MESH_ELEMENTS, []),
-            )
-        else:
-            from .series_540.mesh.coordinator import MeshCoordinator
-            data = getattr(entry, "data", {}) or {}
-            options = getattr(entry, "options", {}) or {}
-            coordinator = MeshCoordinator(
+        from .device_540.coordinator import Device540MeshCoordinator
+        data = getattr(entry, "data", {}) or {}
+        options = getattr(entry, "options", {}) or {}
+        coordinator = Device540MeshCoordinator(
             hass,
             storage_key=getattr(entry, "unique_id", None) or entry.entry_id,
-            net_key=bytes.fromhex(data[CONF_MESH_NET_KEY]),
-            app_key=bytes.fromhex(data[CONF_MESH_APP_KEY]),
-            iv_index=int(data[CONF_MESH_IV_INDEX]),
-            source=int(data[CONF_MESH_SRC]),
-            ttl=int(options.get(CONF_MESH_TTL, DEFAULT_MESH_TTL)),
-            retransmits=int(options.get(CONF_MESH_RETRANSMITS, DEFAULT_MESH_RETRANSMITS)),
-            idle_disconnect=int(options.get(CONF_MESH_IDLE_DISCONNECT, DEFAULT_MESH_IDLE_DISCONNECT)),
+            context_json=data.get(CONF_MESH_CONTEXT),
+            ble_address=data.get(CONF_MESH_BLE_ADDRESS, ""),
             poll_interval=int(options.get(CONF_MESH_POLL_INTERVAL, DEFAULT_MESH_POLL_INTERVAL)),
             elements=data.get(CONF_MESH_ELEMENTS, []),
         )
@@ -813,12 +780,8 @@ async def _async_setup_bluetooth_mesh_entry(hass: Any, entry: Any) -> bool:
         LOGGER.error("Unable to set up Bluetooth Mesh entry %s: %s", entry.entry_id, err)
         return False
 
-    if mesh_stack == MESH_STACK_DEVICE_540:
-        hass.data[DOMAIN][entry.entry_id] = {DEVICE_540_COORDINATOR: coordinator}
-        platforms: tuple[str, ...] = ("light", "sensor", "number")
-    else:
-        hass.data[DOMAIN][entry.entry_id] = {MESH_COORDINATOR: coordinator}
-        platforms = ("light",)
+    hass.data[DOMAIN][entry.entry_id] = {DEVICE_540_COORDINATOR: coordinator}
+    platforms: tuple[str, ...] = ("light", "sensor", "number")
     try:
         await hass.config_entries.async_forward_entry_setups(entry, platforms)
     except Exception as err:  # noqa: BLE001 - Home Assistant platform setup is external
@@ -837,14 +800,9 @@ async def _async_setup_bluetooth_mesh_entry(hass: Any, entry: Any) -> bool:
 async def async_unload_entry(hass: Any, entry: Any) -> bool:
     """Unload a config entry and remove cached runtime data."""
     entry_data = hass.data.get(DOMAIN, {}).get(entry.entry_id, {})
-    mesh_stack = (getattr(entry, "data", {}) or {}).get(CONF_MESH_STACK, DEFAULT_MESH_STACK)
-    if mesh_stack == MESH_STACK_DEVICE_540:
-        mesh_coordinator = entry_data.get(DEVICE_540_COORDINATOR)
-    else:
-        mesh_coordinator = entry_data.get(MESH_COORDINATOR)
+    mesh_coordinator = entry_data.get(DEVICE_540_COORDINATOR)
     if mesh_coordinator is not None:
-        mesh_stack = (getattr(entry, "data", {}) or {}).get(CONF_MESH_STACK, DEFAULT_MESH_STACK)
-        platforms = ("light", "sensor", "number") if mesh_stack == MESH_STACK_DEVICE_540 else ("light",)
+        platforms = ("light", "sensor", "number")
         unload_ok = await hass.config_entries.async_unload_platforms(entry, platforms)
         if unload_ok:
             await mesh_coordinator.async_shutdown()

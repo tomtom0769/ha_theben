@@ -31,17 +31,9 @@
       },
       "bluetooth_mesh": {
         "title": "Importer la configuration série 540",
-        "description": "Exportez le projet mesh depuis l'application Theben/ELPA et téléversez son fichier JSON.",
+        "description": "Téléversez un fichier mesh_context.json ou un fichier de projet Trim Theben (.tpf). Il contient les identifiants nécessaires au contrôle local.",
         "data": {
-          "mesh_file": "Fichier d'export mesh (.json)",
-          "mesh_stack": "Pile mesh (type de connecteur série 540)"
-        }
-      },
-      "bluetooth_mesh_devices": {
-        "title": "Choisir les appareils série 540",
-        "description": "{count} appareil(s) contrôlable(s) trouvé(s). Home Assistant utilisera l'adresse mesh {src}.",
-        "data": {
-          "mesh_selected": "Appareils à ajouter"
+          "mesh_file": "Fichier de contexte mesh (.json ou .tpf)"
         }
       }
     },
@@ -51,7 +43,6 @@
       "project_file_access_error": "Le fichier de projet n'a pas pu être lu ou copié",
       "invalid_mesh_export": "L'export série 540 est invalide : {error_detail}",
       "mesh_export_read_error": "L'export série 540 n'a pas pu être lu",
-      "mesh_elements_incompatible_keys": "Les appareils sélectionnés ne partagent pas de clé d'application Mesh compatible",
       "missing_interface_settings": "Saisissez le mot de passe de l'interface ou laissez l'hôte vide pour ignorer la configuration",
       "interface_connection_failed": "La vérification de la connexion de l'interface LUXORliving a échoué",
       "interface_tunnel_enable_failed": "Le tunnel IP1 n'a pas pu être activé",
@@ -118,11 +109,8 @@
       },
       "bluetooth_mesh_settings": {
         "title": "Paramètres série 540",
-        "description": "Ajustez le comportement radio Bluetooth Mesh local.",
+        "description": "Ajustez l'intervalle d'interrogation d'état du Bluetooth Mesh local.",
         "data": {
-          "mesh_ttl": "TTL (sauts mesh)",
-          "mesh_retransmits": "Répétitions par commande",
-          "mesh_idle_disconnect": "Déconnexion après inactivité (secondes ; 0 reste connecté)",
           "mesh_poll_interval": "Intervalle d'interrogation d'état (secondes ; 0 désactive l'interrogation)"
         }
       },

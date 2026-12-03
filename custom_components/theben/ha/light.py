@@ -10,11 +10,7 @@ from typing import Any
 from ..const import (
     CONNECTOR_BLUETOOTH_MESH,
     CONF_CONNECTOR_TYPE,
-    CONF_MESH_STACK,
-    DEFAULT_MESH_STACK,
     DOMAIN,
-    MESH_COORDINATOR,
-    MESH_STACK_DEVICE_540,
     RUNTIME_DATA,
 )
 from .entities import KnxWatchAddress, LXEntity, knx_binary_value
@@ -511,16 +507,8 @@ class LXLightEntity(LXEntity, LightEntity):
 async def async_setup_entry(hass: Any, entry: Any, async_add_entities: Any) -> None:
     """Set up LuxorLiving light entities from a config entry."""
     if (getattr(entry, "data", {}) or {}).get(CONF_CONNECTOR_TYPE) == CONNECTOR_BLUETOOTH_MESH:
-        if (getattr(entry, "data", {}) or {}).get(CONF_MESH_STACK, DEFAULT_MESH_STACK) == MESH_STACK_DEVICE_540:
-            from ..device_540.light import async_setup_entry as async_setup_device_540
-            await async_setup_device_540(hass, entry, async_add_entities)
-            return
-        from ..series_540.mesh.light import MeshLightEntity
-        coordinator = hass.data[DOMAIN][entry.entry_id][MESH_COORDINATOR]
-        async_add_entities(
-            MeshLightEntity(coordinator, entry, element)
-            for element in entry.data.get("mesh_elements", [])
-        )
+        from ..device_540.light import async_setup_entry as async_setup_device_540
+        await async_setup_device_540(hass, entry, async_add_entities)
         return
     runtime_data = hass.data[DOMAIN][entry.entry_id][RUNTIME_DATA]
     entities = [LXLightEntity(runtime_data, item) for item in runtime_data.project.lights]
