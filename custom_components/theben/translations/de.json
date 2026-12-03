@@ -1,0 +1,144 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Theben-Verbindung hinzufügen",
+        "description": "Wählen Sie die Verbindungstechnik aus.",
+        "menu_options": {
+          "luxorliving_ip1": "LUXORliving IP1 Connector",
+          "luxorliving_smartstart": "LUXORliving SMARTstart Connector",
+          "bluetooth_mesh": "540 Series Connector"
+        }
+      },
+      "luxorliving": {
+        "title": "LUXORliving Connector einrichten",
+        "description": "Laden Sie die exportierte .lxp-Projektdatei hoch oder legen Sie sie in `/config/luxorliving/` ab und geben Sie sie hier ein oder wählen Sie sie aus. Lassen Sie alle Felder leer, um die Integration ohne aktive Projektdatei hinzuzufügen.",
+        "data": {
+          "project_upload": "Projektdatei hochladen",
+          "project_host_path": "Projektpfad unter /config/luxorliving",
+          "project_host_selection": "Projektdatei aus /config/luxorliving auswählen",
+          "project_selection": "Importiertes Projekt auswählen"
+        }
+      },
+      "luxorliving_interface": {
+        "title": "LUXORliving-Schnittstelle verbinden",
+        "description": "Geben Sie die Zugangsdaten der lokalen Schnittstelle ein. Sowohl der IP1- als auch der SMARTstart-Connector aktivieren authentifiziertes KNX-Tunneling automatisch. Geben Sie für SMARTstart bei einem nicht standardmäßigen Port die vollständige API-Basis-URL an. Die HTTPS-Zertifikatsprüfung ist für beide Connectoren deaktiviert.",
+        "data": {
+          "interface_host": "Schnittstellen-Hostname/-IP oder SMARTstart-API-Basis-URL",
+          "interface_username": "Schnittstellen-Benutzername",
+          "interface_password": "Schnittstellenpasswort"
+        }
+      },
+      "bluetooth_mesh": {
+        "title": "540-Series-Konfiguration importieren",
+        "description": "Exportieren Sie das Mesh-Projekt aus der Theben/ELPA-App und laden Sie dessen JSON-Datei hoch. Sie enthält die Zugangsdaten für die lokale Steuerung.",
+        "data": {
+          "mesh_file": "Mesh-Exportdatei (.json)",
+          "mesh_stack": "Mesh-Stack (540-Series-Connectortyp)"
+        }
+      },
+      "bluetooth_mesh_devices": {
+        "title": "540-Series-Geräte auswählen",
+        "description": "{count} steuerbare Geräte gefunden. Home Assistant verwendet die Mesh-Adresse {src}.",
+        "data": {
+          "mesh_selected": "Hinzuzufügende Geräte"
+        }
+      }
+    },
+    "error": {
+      "invalid_path": "Projektdatei wurde nicht gefunden",
+      "invalid_project_file": "Projektdatei ist kein gültiger .lxp-Export",
+      "project_file_access_error": "Projektdatei konnte nicht gelesen oder kopiert werden",
+      "invalid_mesh_export": "Der 540-Series-Export ist ungültig: {error_detail}",
+      "mesh_export_read_error": "Der 540-Series-Export konnte nicht gelesen werden",
+      "mesh_elements_incompatible_keys": "Die ausgewählten Geräte verwenden keinen gemeinsamen kompatiblen Mesh-Anwendungsschlüssel",
+      "missing_interface_settings": "Geben Sie das Schnittstellenpasswort ein oder lassen Sie den Host leer, um die Einrichtung zu überspringen",
+      "interface_connection_failed": "Die Verbindungsprüfung der LUXORliving-Schnittstelle ist fehlgeschlagen",
+      "interface_tunnel_enable_failed": "Das LUXORliving-Tunneling konnte nicht aktiviert werden",
+      "interface_request_failed": "Die LUXORliving-Verbindung oder die Tunneling-Anfrage ist fehlgeschlagen"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Theben-Integration verwalten",
+        "description": "Konfigurieren Sie die LUXORliving-Schnittstelle und verwalten Sie importierte Projektdateien.",
+        "menu_options": {
+          "interface_settings": "Schnittstelleneinstellungen",
+          "interface_actions": "Schnittstellenaktionen",
+          "upload_project": "Projektdatei hochladen oder importieren",
+          "select_project": "Aktives Projekt auswählen",
+          "delete_project": "Importiertes Projekt löschen",
+          "clear_project": "Aktives Projekt entfernen",
+          "bluetooth_mesh_settings": "540-Series-Einstellungen",
+          "smartstart_settings": "SMARTstart-Einstellungen",
+          "refresh_project": "Projekt von der Schnittstelle aktualisieren"
+        }
+      },
+      "interface_settings": {
+        "title": "LUXORliving-Schnittstelle konfigurieren",
+        "description": "Legen Sie IP1-Hostname/-IP oder SMARTstart-API-Basis-URL sowie Zugangsdaten fest. Geben Sie bei SMARTstart einen nicht standardmäßigen API-Port an. Schnittstellenstatus: {connection_state}. Die HTTPS-Zertifikatsprüfung ist für lokale IP1- und SMARTstart-Verbindungen deaktiviert.",
+        "data": {
+          "interface_host": "Schnittstellen-Hostname/-IP oder SMARTstart-API-Basis-URL",
+          "interface_username": "Schnittstellen-Benutzername",
+          "interface_password": "Schnittstellenpasswort"
+        }
+      },
+      "interface_actions": {
+        "title": "LUXORliving-Schnittstellenaktionen ausführen",
+        "description": "Prüfen oder ändern Sie den Status des authentifizierten Tunnelings für den aktuellen Home-Assistant-Host.",
+        "menu_options": {
+          "check_tunnel_status": "Tunnelstatus prüfen",
+          "enable_tunnel": "Tunnel aktivieren",
+          "disable_tunnel": "Tunnel deaktivieren"
+        }
+      },
+      "upload_project": {
+        "title": "LUXORliving-Projekt hochladen oder importieren",
+        "description": "Laden Sie eine exportierte .lxp-Projektdatei hoch oder legen Sie sie in `/config/luxorliving/` ab und wählen Sie sie hier aus. Die Datei wird in den verwalteten Integrationsspeicher kopiert.",
+        "data": {
+          "project_upload": "Projektdatei hochladen",
+          "project_host_path": "Projektpfad unter /config/luxorliving",
+          "project_host_selection": "Projektdatei aus /config/luxorliving auswählen"
+        }
+      },
+      "select_project": {
+        "title": "LUXORliving-Projekt auswählen",
+        "description": "Wählen Sie eine der bereits importierten Projektdateien aus.",
+        "data": {
+          "project_selection": "Importiertes Projekt auswählen"
+        }
+      },
+      "delete_project": {
+        "title": "Importiertes Projekt löschen",
+        "description": "Wählen Sie eine bereits importierte Projektdatei zum Löschen aus. Wenn sie das aktive Projekt ist, wird das aktive Projekt entfernt.",
+        "data": {
+          "project_delete": "Importiertes Projekt löschen"
+        }
+      },
+      "bluetooth_mesh_settings": {
+        "title": "540-Series-Einstellungen",
+        "description": "Passen Sie das Verhalten des lokalen Bluetooth Mesh an.",
+        "data": {
+          "mesh_ttl": "TTL (Mesh-Sprünge)",
+          "mesh_retransmits": "Wiederholungen pro Befehl",
+          "mesh_idle_disconnect": "Nach Leerlauf trennen (Sekunden; 0 bleibt verbunden)",
+          "mesh_poll_interval": "Statusabfrageintervall (Sekunden; 0 deaktiviert Abfragen)"
+        }
+      },
+      "smartstart_settings": {
+        "title": "SMARTstart settings",
+        "data": {
+          "smartstart_poll_interval": "Fallback-Abrufintervall in Sekunden (wenn der WebSocket-Push nicht verfügbar ist)"
+        }
+      }
+    },
+    "error": {
+      "missing_interface_settings": "Speichern Sie Host, Benutzername und Passwort der IP1-Schnittstelle, bevor Sie Schnittstellenaktionen ausführen",
+      "interface_request_failed": "Die Anfrage an die IP1-Schnittstelle ist fehlgeschlagen",
+      "invalid_path": "Projektdatei wurde nicht gefunden",
+      "invalid_project_file": "Projektdatei ist kein gültiger .lxp-Export",
+      "project_file_access_error": "Projektdatei konnte nicht gelesen oder kopiert werden"
+    }
+  }
+}

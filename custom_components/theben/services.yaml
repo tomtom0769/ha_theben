@@ -1,0 +1,31 @@
+device_540_provision:
+  name: Provision 540 device
+  description: >-
+    Provisions the unprovisioned device at the given BLE address and configures
+    it (composition data, application key, relay, model bind/publication/
+    subscription). Light entities for the device are created automatically
+    afterwards.
+  fields:
+    address:
+      name: BLE address
+      description: Bluetooth MAC address of the unprovisioned device.
+      required: true
+      example: "84:CC:A4:24:2C:11"
+      selector:
+        text:
+
+device_540_configure:
+  name: Configure active 540 device
+  description: >-
+    Runs the configuration sequence (composition data, application key, relay,
+    model bind/publication/subscription) for the active mesh node. Use this to
+    complete a failed configuration or to re-apply it.
+  fields: {}
+
+device_540_reconnect:
+  name: Reconnect the mesh proxy
+  description: >-
+    Starts the reconnect loop for the mesh proxy connection. Use this when the
+    connection is down but no automatic reconnect is happening (e.g. after the
+    Bluetooth scanner recovered from an error).
+  fields: {}

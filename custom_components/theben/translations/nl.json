@@ -1,0 +1,144 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Theben-connector toevoegen",
+        "description": "Kies de verbindingstechniek.",
+        "menu_options": {
+          "luxorliving_ip1": "LUXORliving IP1-connector",
+          "luxorliving_smartstart": "LUXORliving SMARTstart-connector",
+          "bluetooth_mesh": "540-serieconnector"
+        }
+      },
+      "luxorliving": {
+        "title": "LUXORliving-connector instellen",
+        "description": "Upload het geëxporteerde .lxp-projectbestand of plaats het in `/config/luxorliving/` en voer het hier in of selecteer het. Laat alle velden leeg om de integratie toe te voegen zonder actief projectbestand.",
+        "data": {
+          "project_upload": "Projectbestand uploaden",
+          "project_host_path": "Projectpad onder /config/luxorliving",
+          "project_host_selection": "Projectbestand uit /config/luxorliving selecteren",
+          "project_selection": "Geïmporteerd project selecteren"
+        }
+      },
+      "luxorliving_interface": {
+        "title": "LUXORliving-interface verbinden",
+        "description": "Voer de inloggegevens van de lokale interface in. Zowel de IP1- als de SMARTstart-connector schakelt geauthenticeerde KNX-tunneling automatisch in. HTTPS-certificaatverificatie is voor beide connectoren uitgeschakeld.",
+        "data": {
+          "interface_host": "IP1-hostnaam of IP-adres",
+          "interface_username": "IP1-gebruikersnaam",
+          "interface_password": "Interfacewachtwoord"
+        }
+      },
+      "bluetooth_mesh": {
+        "title": "540-serieconfiguratie importeren",
+        "description": "Exporteer het mesh-project uit de Theben/ELPA-app en upload het JSON-bestand.",
+        "data": {
+          "mesh_file": "Mesh-exportbestand (.json)",
+          "mesh_stack": "Mesh-stack (540-serie connectortype)"
+        }
+      },
+      "bluetooth_mesh_devices": {
+        "title": "540-serieapparaten kiezen",
+        "description": "{count} bestuurbare apparaten gevonden. Home Assistant gebruikt mesh-adres {src}.",
+        "data": {
+          "mesh_selected": "Toe te voegen apparaten"
+        }
+      }
+    },
+    "error": {
+      "invalid_path": "Projectbestand is niet gevonden",
+      "invalid_project_file": "Projectbestand is geen geldige .lxp-export",
+      "project_file_access_error": "Projectbestand kon niet worden gelezen of gekopieerd",
+      "invalid_mesh_export": "De 540-serie-export is ongeldig: {error_detail}",
+      "mesh_export_read_error": "De 540-serie-export kon niet worden gelezen",
+      "mesh_elements_incompatible_keys": "De geselecteerde apparaten delen geen compatibele Mesh-applicatiesleutel",
+      "missing_interface_settings": "Voer het interfacewachtwoord in of laat de host leeg om de instelling over te slaan",
+      "interface_connection_failed": "De verbindingscontrole van de LUXORliving-interface is mislukt",
+      "interface_tunnel_enable_failed": "De IP1-tunnel kon niet worden ingeschakeld",
+      "interface_request_failed": "De IP1-verbinding of tunnelingaanvraag is mislukt"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Theben-integratie beheren",
+        "description": "Configureer de verbinding met de IP1-interface en beheer geïmporteerde LUXORliving-projectbestanden.",
+        "menu_options": {
+          "interface_settings": "Interface-instellingen",
+          "interface_actions": "Interfaceacties",
+          "upload_project": "Projectbestand uploaden of importeren",
+          "select_project": "Actief project selecteren",
+          "delete_project": "Geïmporteerd project verwijderen",
+          "clear_project": "Actief project wissen",
+          "bluetooth_mesh_settings": "540-serie-instellingen",
+          "smartstart_settings": "SMARTstart-instellingen",
+          "refresh_project": "Project van interface vernieuwen"
+        }
+      },
+      "interface_settings": {
+        "title": "LUXORliving-interface configureren",
+        "description": "Stel de hostnaam of het IP-adres en de inloggegevens van de LUXORliving-interface in. Interfacestatus: {connection_state}. De bereikbaarheidscontrole wordt uitgevoerd wanneer dit dialoogvenster wordt geopend en vereist geen geldige inloggegevens. HTTPS-certificaatverificatie is uitgeschakeld voor lokale IP1- en SMARTstart-verbindingen.",
+        "data": {
+          "interface_host": "IP1-hostnaam of IP-adres",
+          "interface_username": "IP1-gebruikersnaam",
+          "interface_password": "Interfacewachtwoord"
+        }
+      },
+      "interface_actions": {
+        "title": "IP1-interfaceacties uitvoeren",
+        "description": "Controleer of wijzig de status van geauthenticeerde tunneling voor de huidige Home Assistant-host.",
+        "menu_options": {
+          "check_tunnel_status": "Tunnelstatus controleren",
+          "enable_tunnel": "Tunnel inschakelen",
+          "disable_tunnel": "Tunnel uitschakelen"
+        }
+      },
+      "upload_project": {
+        "title": "LUXORliving-project uploaden of importeren",
+        "description": "Upload een geëxporteerd .lxp-projectbestand of plaats het in `/config/luxorliving/` en selecteer het hier. Het bestand wordt gekopieerd naar de beheerde opslag van de integratie.",
+        "data": {
+          "project_upload": "Projectbestand uploaden",
+          "project_host_path": "Projectpad onder /config/luxorliving",
+          "project_host_selection": "Projectbestand uit /config/luxorliving selecteren"
+        }
+      },
+      "select_project": {
+        "title": "LUXORliving-project selecteren",
+        "description": "Kies een van de eerder geïmporteerde projectbestanden.",
+        "data": {
+          "project_selection": "Geïmporteerd project selecteren"
+        }
+      },
+      "delete_project": {
+        "title": "Geïmporteerd project verwijderen",
+        "description": "Kies een eerder geïmporteerd projectbestand om te verwijderen. Als dit het actieve project is, wordt het actieve project gewist.",
+        "data": {
+          "project_delete": "Geïmporteerd project verwijderen"
+        }
+      },
+      "bluetooth_mesh_settings": {
+        "title": "540-serie-instellingen",
+        "description": "Pas het lokale Bluetooth Mesh-radiogedrag aan.",
+        "data": {
+          "mesh_ttl": "TTL (mesh-sprongen)",
+          "mesh_retransmits": "Herhalingen per opdracht",
+          "mesh_idle_disconnect": "Verbreken na inactiviteit (seconden; 0 blijft verbonden)",
+          "mesh_poll_interval": "Interval voor statuspolling (seconden; 0 schakelt polling uit)"
+        }
+      },
+      "smartstart_settings": {
+        "title": "SMARTstart settings",
+        "data": {
+          "smartstart_poll_interval": "Fallback-pollinterval in seconden (gebruikt als de websocket-push niet beschikbaar is)"
+        }
+      }
+    },
+    "error": {
+      "missing_interface_settings": "Sla eerst de host, gebruikersnaam en het wachtwoord van de IP1-interface op voordat u interfaceacties uitvoert",
+      "interface_request_failed": "De aanvraag naar de IP1-interface is mislukt",
+      "invalid_path": "Projectbestand is niet gevonden",
+      "invalid_project_file": "Projectbestand is geen geldige .lxp-export",
+      "project_file_access_error": "Projectbestand kon niet worden gelezen of gekopieerd"
+    }
+  }
+}

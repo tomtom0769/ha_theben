@@ -1,0 +1,17 @@
+from enum import Enum
+
+
+class ProvState(Enum):
+    IDLE = 0
+    INVITE_SENT = 1
+    CAPABILITIES_RECEIVED = 2
+    START_SENT = 3
+    PUBLIC_KEY_SENT = 4
+    PUBLIC_KEY_RECEIVED = 5
+    CONFIRMATION_SENT = 6
+    CONFIRMATION_RECEIVED = 7
+    RANDOM_SENT = 8
+    RANDOM_RECEIVED = 9
+    DATA_SENT = 10
+    COMPLETE = 11
+    FAILED = 12

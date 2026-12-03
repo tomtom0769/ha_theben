@@ -1,0 +1,151 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add Theben connector",
+        "description": "Choose the connection technology to add.",
+        "menu_options": {
+          "luxorliving_ip1": "LUXORliving IP1 Connector",
+          "luxorliving_smartstart": "LUXORliving SMARTstart Connector",
+          "bluetooth_mesh": "540 Series Connector"
+        }
+      },
+      "luxorliving": {
+        "title": "Set up LUXORliving connector",
+        "description": "Upload the exported .lxp project file or select a previously imported project. Leave all fields empty to add the integration without an active project file.",
+        "data": {
+          "project_upload": "Upload project file",
+          "project_selection": "Select imported project"
+        }
+      },
+      "luxorliving_interface": {
+        "title": "Connect the LUXORliving interface",
+        "description": "Enter the local interface credentials. Both the IP1 and SMARTstart connectors enable authenticated KNX tunneling automatically. For SMARTstart, enter the target IP or hostname. HTTPS certificate verification is disabled for both connectors.",
+        "data": {
+          "interface_host": "Interface hostname or IP address",
+          "interface_username": "Interface username",
+          "interface_password": "Interface password"
+        }
+      },
+      "luxorliving_ip1": {
+        "title": "Connect LUXORliving IP1",
+        "description": "Enter the IP1 credentials. The active project is retrieved securely from the interface.",
+        "data": {
+          "interface_host": "Interface hostname or IP address",
+          "interface_username": "Interface username",
+          "interface_password": "Interface password"
+        }
+      },
+      "luxorliving_smartstart": {
+        "title": "Connect LUXORliving SMARTstart",
+        "description": "Enter the SMARTstart credentials. The active project is retrieved securely from the interface.",
+        "data": {
+          "interface_host": "Interface hostname or IP address",
+          "interface_username": "Interface username",
+          "interface_password": "Interface password"
+        }
+      },
+      "bluetooth_mesh": {
+        "title": "Import 540 Series configuration",
+        "description": "Export the mesh project from the Theben/ELPA app and upload its JSON file. It contains the credentials required for local control.",
+        "data": {
+          "mesh_file": "Mesh export file (.json)",
+          "mesh_stack": "Mesh stack (540 Series connector type)"
+        }
+      }
+    },
+    "error": {
+      "invalid_path": "Project file was not found",
+      "invalid_project_file": "Project file is not a valid .lxp export",
+      "project_file_access_error": "Project file could not be read or copied",
+      "invalid_mesh_export": "The 540 Series export is not valid: {error_detail}",
+      "mesh_export_read_error": "The 540 Series export could not be read",
+      "mesh_elements_incompatible_keys": "The controllable devices do not share one compatible mesh application key and cannot be added to one connector",
+      "missing_interface_settings": "Enter the interface password or leave the host empty to skip interface setup",
+      "interface_connection_failed": "The LUXORliving interface connection check failed",
+      "interface_tunnel_enable_failed": "The LUXORliving tunnel could not be enabled",
+      "interface_request_failed": "The LUXORliving interface connection or tunneling request failed"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Manage Theben integration",
+        "description": "Configure the LUXORliving interface connection and manage imported project files.",
+        "menu_options": {
+          "interface_settings": "Interface settings",
+          "interface_actions": "Interface actions",
+          "upload_project": "Upload or import project file",
+          "select_project": "Select active project",
+          "delete_project": "Delete imported project",
+          "clear_project": "Clear active project",
+          "bluetooth_mesh_settings": "540 Series settings",
+          "smartstart_settings": "SMARTstart settings",
+          "refresh_project": "Refresh project from interface"
+        }
+      },
+      "interface_settings": {
+        "title": "Configure LUXORliving interface",
+        "description": "Set the interface hostname/IP and login credentials. For SMARTstart, enter the target IP or hostname. Interface state: {connection_state}. HTTPS certificate verification is disabled for local IP1 and SMARTstart connections.",
+        "data": {
+          "interface_host": "Interface hostname or IP address",
+          "interface_username": "Interface username",
+          "interface_password": "Interface password"
+        }
+      },
+      "interface_actions": {
+        "title": "Run LUXORliving interface actions",
+        "description": "Check or change the authenticated tunneling state for the current Home Assistant host.",
+        "menu_options": {
+          "check_tunnel_status": "Check tunnel status",
+          "enable_tunnel": "Enable tunnel",
+          "disable_tunnel": "Disable tunnel"
+        }
+      },
+      "upload_project": {
+        "title": "Upload LUXORliving project",
+        "description": "Upload an exported .lxp project file. It will be copied into managed integration storage.",
+        "data": {
+          "project_upload": "Upload project file"
+        }
+      },
+      "select_project": {
+        "title": "Select LUXORliving project",
+        "description": "Choose one of the previously imported project files.",
+        "data": {
+          "project_selection": "Select imported project"
+        }
+      },
+      "delete_project": {
+        "title": "Delete imported project",
+        "description": "Choose a previously imported project file to delete. If it is the active project, the active project will be cleared.",
+        "data": {
+          "project_delete": "Delete imported project"
+        }
+      },
+      "bluetooth_mesh_settings": {
+        "title": "540 Series settings",
+        "description": "Adjust local Bluetooth Mesh radio behaviour.",
+        "data": {
+          "mesh_ttl": "TTL (mesh hops)",
+          "mesh_retransmits": "Retransmissions per command",
+          "mesh_idle_disconnect": "Disconnect after idle (seconds; 0 stays connected)",
+          "mesh_poll_interval": "State polling interval (seconds; 0 disables polling)"
+        }
+      },
+      "smartstart_settings": {
+        "title": "SMARTstart settings",
+        "data": {
+          "smartstart_poll_interval": "Fallback polling interval in seconds (used while the websocket push is unavailable)"
+        }
+      }
+    },
+    "error": {
+      "missing_interface_settings": "Save the interface host, username, and password before running interface actions",
+      "interface_request_failed": "The LUXORliving interface request failed",
+      "invalid_path": "Project file was not found",
+      "invalid_project_file": "Project file is not a valid .lxp export",
+      "project_file_access_error": "Project file could not be read or copied"
+    }
+  }
+}

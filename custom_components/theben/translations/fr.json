@@ -1,0 +1,144 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Ajouter un connecteur Theben",
+        "description": "Choisissez la technologie de connexion.",
+        "menu_options": {
+          "luxorliving_ip1": "Connecteur LUXORliving IP1",
+          "luxorliving_smartstart": "Connecteur LUXORliving SMARTstart",
+          "bluetooth_mesh": "Connecteur série 540"
+        }
+      },
+      "luxorliving": {
+        "title": "Configurer le connecteur LUXORliving",
+        "description": "Téléversez le fichier de projet .lxp exporté, ou placez-le dans `/config/luxorliving/`, puis saisissez-le ou sélectionnez-le ici. Laissez tous les champs vides pour ajouter l'intégration sans fichier de projet actif.",
+        "data": {
+          "project_upload": "Téléverser le fichier de projet",
+          "project_host_path": "Chemin du projet sous /config/luxorliving",
+          "project_host_selection": "Sélectionner un fichier de /config/luxorliving",
+          "project_selection": "Sélectionner un projet importé"
+        }
+      },
+      "luxorliving_interface": {
+        "title": "Connecter l'interface LUXORliving",
+        "description": "Saisissez les identifiants de l'interface locale. Les connecteurs IP1 et SMARTstart activent automatiquement le tunneling KNX authentifié. La vérification des certificats HTTPS est désactivée pour les deux connecteurs.",
+        "data": {
+          "interface_host": "Nom d'hôte ou adresse IP IP1",
+          "interface_username": "Nom d'utilisateur IP1",
+          "interface_password": "Mot de passe de l'interface"
+        }
+      },
+      "bluetooth_mesh": {
+        "title": "Importer la configuration série 540",
+        "description": "Exportez le projet mesh depuis l'application Theben/ELPA et téléversez son fichier JSON.",
+        "data": {
+          "mesh_file": "Fichier d'export mesh (.json)",
+          "mesh_stack": "Pile mesh (type de connecteur série 540)"
+        }
+      },
+      "bluetooth_mesh_devices": {
+        "title": "Choisir les appareils série 540",
+        "description": "{count} appareil(s) contrôlable(s) trouvé(s). Home Assistant utilisera l'adresse mesh {src}.",
+        "data": {
+          "mesh_selected": "Appareils à ajouter"
+        }
+      }
+    },
+    "error": {
+      "invalid_path": "Le fichier de projet est introuvable",
+      "invalid_project_file": "Le fichier de projet n'est pas un export .lxp valide",
+      "project_file_access_error": "Le fichier de projet n'a pas pu être lu ou copié",
+      "invalid_mesh_export": "L'export série 540 est invalide : {error_detail}",
+      "mesh_export_read_error": "L'export série 540 n'a pas pu être lu",
+      "mesh_elements_incompatible_keys": "Les appareils sélectionnés ne partagent pas de clé d'application Mesh compatible",
+      "missing_interface_settings": "Saisissez le mot de passe de l'interface ou laissez l'hôte vide pour ignorer la configuration",
+      "interface_connection_failed": "La vérification de la connexion de l'interface LUXORliving a échoué",
+      "interface_tunnel_enable_failed": "Le tunnel IP1 n'a pas pu être activé",
+      "interface_request_failed": "La connexion IP1 ou la demande de tunneling a échoué"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Gérer l'intégration Theben",
+        "description": "Configurez la connexion à l'interface IP1 et gérez les fichiers de projet LUXORliving importés.",
+        "menu_options": {
+          "interface_settings": "Paramètres de l'interface",
+          "interface_actions": "Actions d'interface",
+          "upload_project": "Téléverser ou importer le fichier de projet",
+          "select_project": "Sélectionner le projet actif",
+          "delete_project": "Supprimer un projet importé",
+          "clear_project": "Effacer le projet actif",
+          "bluetooth_mesh_settings": "Paramètres série 540",
+          "smartstart_settings": "Paramètres SMARTstart",
+          "refresh_project": "Actualiser le projet depuis l'interface"
+        }
+      },
+      "interface_settings": {
+        "title": "Configurer l'interface LUXORliving",
+        "description": "Définissez le nom d'hôte ou l'adresse IP ainsi que les identifiants de connexion de l'interface LUXORliving. État de l'interface : {connection_state}. La vérification d'accessibilité est exécutée à l'ouverture de cette boîte de dialogue et ne requiert pas d'identifiants valides. La vérification des certificats HTTPS est désactivée pour les connexions locales IP1 et SMARTstart.",
+        "data": {
+          "interface_host": "Nom d'hôte ou adresse IP IP1",
+          "interface_username": "Nom d'utilisateur IP1",
+          "interface_password": "Mot de passe de l'interface"
+        }
+      },
+      "interface_actions": {
+        "title": "Exécuter des actions IP1",
+        "description": "Vérifiez ou modifiez l'état du tunneling authentifié pour l'hôte Home Assistant actuel.",
+        "menu_options": {
+          "check_tunnel_status": "Vérifier l'état du tunnel",
+          "enable_tunnel": "Activer le tunnel",
+          "disable_tunnel": "Désactiver le tunnel"
+        }
+      },
+      "upload_project": {
+        "title": "Téléverser ou importer un projet LUXORliving",
+        "description": "Téléversez un fichier de projet .lxp exporté, ou placez-le dans `/config/luxorliving/`, puis sélectionnez-le ici. Le fichier sera copié dans le stockage géré de l'intégration.",
+        "data": {
+          "project_upload": "Téléverser le fichier de projet",
+          "project_host_path": "Chemin du projet sous /config/luxorliving",
+          "project_host_selection": "Sélectionner un fichier de /config/luxorliving"
+        }
+      },
+      "select_project": {
+        "title": "Sélectionner un projet LUXORliving",
+        "description": "Choisissez l'un des fichiers de projet déjà importés.",
+        "data": {
+          "project_selection": "Sélectionner un projet importé"
+        }
+      },
+      "delete_project": {
+        "title": "Supprimer un projet importé",
+        "description": "Choisissez un fichier de projet déjà importé à supprimer. S'il s'agit du projet actif, le projet actif sera effacé.",
+        "data": {
+          "project_delete": "Supprimer un projet importé"
+        }
+      },
+      "bluetooth_mesh_settings": {
+        "title": "Paramètres série 540",
+        "description": "Ajustez le comportement radio Bluetooth Mesh local.",
+        "data": {
+          "mesh_ttl": "TTL (sauts mesh)",
+          "mesh_retransmits": "Répétitions par commande",
+          "mesh_idle_disconnect": "Déconnexion après inactivité (secondes ; 0 reste connecté)",
+          "mesh_poll_interval": "Intervalle d'interrogation d'état (secondes ; 0 désactive l'interrogation)"
+        }
+      },
+      "smartstart_settings": {
+        "title": "SMARTstart settings",
+        "data": {
+          "smartstart_poll_interval": "Intervalle de secours en secondes (utilisé lorsque le push WebSocket est indisponible)"
+        }
+      }
+    },
+    "error": {
+      "missing_interface_settings": "Enregistrez l'hôte, le nom d'utilisateur et le mot de passe IP1 avant d'exécuter des actions d'interface",
+      "interface_request_failed": "La requête vers l'interface IP1 a échoué",
+      "invalid_path": "Le fichier de projet est introuvable",
+      "invalid_project_file": "Le fichier de projet n'est pas un export .lxp valide",
+      "project_file_access_error": "Le fichier de projet n'a pas pu être lu ou copié"
+    }
+  }
+}
