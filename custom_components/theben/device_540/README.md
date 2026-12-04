@@ -71,6 +71,11 @@ Entities des Nodes.
 |---|---|
 | `theben.device_540_provision` | Provisioniert ein unprovisioniertes Gerät (`address` = BLE-MAC) und konfiguriert es (Composition, AppKey, Relay, Models). Entities werden danach automatisch angelegt. |
 | `theben.device_540_configure` | Konfiguriert den aktiven Node erneut (Composition, AppKey, Relay, Models) — auch für Nachholen fehlgeschlagener Schritte. |
+| `theben.device_540_reconnect` | Startet die Proxy-Verbindung neu (Reconnect-Loop). |
+| `theben.device_540_disconnect` | Trennt die Proxy-Verbindung bewusst und deaktiviert den Auto-Reconnect, bis `device_540_reconnect` (oder der Reconnect-Button) genutzt wird. |
+
+Zusätzlich legt die Integration pro Mesh-Proxy zwei Buttons an: **Reconnect** und
+**Disconnect** (Geräteseite der 540-Series-Instanz).
 
 ## Optionen
 

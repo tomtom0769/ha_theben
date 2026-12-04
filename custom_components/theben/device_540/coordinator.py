@@ -158,6 +158,7 @@ class Device540MeshCoordinator:
         self._entity_adder: Callable[[list[dict]], None] | None = None
         self._reconnect_task: asyncio.Task | None = None
         self._suppress_reconnect = False
+        self._manual_disconnect = False
         self._shutting_down = False
         self._last_good_proxy: str | None = None
         self._connect_failures = 0
@@ -206,10 +207,29 @@ class Device540MeshCoordinator:
         """
         if self._shutting_down:
             raise RuntimeError("integration is shutting down")
+        self._manual_disconnect = False
+        self._suppress_reconnect = False
+        self._connect_failures = 0
         if self._reconnect_task is not None and not self._reconnect_task.done():
             return
         LOGGER.info("manual reconnect requested")
         self._reconnect_task = self.hass.async_create_task(self._async_reconnect_loop())
+
+    async def async_disconnect(self) -> None:
+        """Disconnect the proxy deliberately and stay disconnected.
+
+        Auto-reconnect stays disabled until ``async_reconnect`` (or a reload)
+        is called, so the connection does not immediately come back.
+        """
+        if self._shutting_down:
+            raise RuntimeError("integration is shutting down")
+        self._manual_disconnect = True
+        if self._reconnect_task is not None and not self._reconnect_task.done():
+            self._reconnect_task.cancel()
+            self._reconnect_task = None
+        LOGGER.info("manual disconnect requested")
+        await self._async_disconnect_device()
+        self._notify_availability_changed()
 
     async def _async_ensure_provisioner_slot(self) -> None:
         """Claim a dedicated provisioner address slot (like the vendor app).
@@ -435,6 +455,9 @@ class Device540MeshCoordinator:
         if self._connect_lock.locked():
             LOGGER.debug("disconnect callback ignored, connect sequence in progress")
             return
+        if self._manual_disconnect:
+            LOGGER.debug("disconnect callback ignored, manual disconnect active")
+            return
         LOGGER.warning("proxy connection lost, re-selecting the best visible node ...")
         # A connection that dies quickly counts as a failure so the reconnect
         # backoff grows and the device is not hammered by rapid reconnects.
@@ -453,7 +476,7 @@ class Device540MeshCoordinator:
 
     async def _async_reconnect_loop(self) -> None:
         """Reconnect with growing backoff; each attempt re-picks the best node."""
-        while not self._shutting_down:
+        while not self._shutting_down and not self._manual_disconnect:
             delay = min(2.0 ** min(self._connect_failures, 5), 30.0)
             LOGGER.info("reconnect in %.0f s (consecutive failures: %d)", delay, self._connect_failures)
             await asyncio.sleep(delay)
@@ -810,6 +833,12 @@ class Device540MeshCoordinator:
             except Exception as err:  # noqa: BLE001
                 LOGGER.error("reconnect failed: %s", err)
 
+        async def handle_disconnect(_call) -> None:
+            try:
+                await self.async_disconnect()
+            except Exception as err:  # noqa: BLE001
+                LOGGER.error("disconnect failed: %s", err)
+
         hass.services.async_register(
             DOMAIN,
             "device_540_provision",
@@ -818,6 +847,7 @@ class Device540MeshCoordinator:
         )
         hass.services.async_register(DOMAIN, "device_540_configure", handle_configure)
         hass.services.async_register(DOMAIN, "device_540_reconnect", handle_reconnect)
+        hass.services.async_register(DOMAIN, "device_540_disconnect", handle_disconnect)
         self._service_removes.append(
             lambda: hass.services.async_remove(DOMAIN, "device_540_provision")
         )
@@ -826,4 +856,7 @@ class Device540MeshCoordinator:
         )
         self._service_removes.append(
             lambda: hass.services.async_remove(DOMAIN, "device_540_reconnect")
+        )
+        self._service_removes.append(
+            lambda: hass.services.async_remove(DOMAIN, "device_540_disconnect")
         )

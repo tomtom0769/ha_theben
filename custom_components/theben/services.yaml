@@ -29,3 +29,10 @@ device_540_reconnect:
     connection is down but no automatic reconnect is happening (e.g. after the
     Bluetooth scanner recovered from an error).
   fields: {}
+
+device_540_disconnect:
+  name: Disconnect the mesh proxy
+  description: >-
+    Disconnects the mesh proxy and keeps auto-reconnect disabled until the
+    device_540_reconnect service or the Reconnect button is used.
+  fields: {}

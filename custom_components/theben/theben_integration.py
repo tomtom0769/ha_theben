@@ -781,7 +781,7 @@ async def _async_setup_bluetooth_mesh_entry(hass: Any, entry: Any) -> bool:
         return False
 
     hass.data[DOMAIN][entry.entry_id] = {DEVICE_540_COORDINATOR: coordinator}
-    platforms: tuple[str, ...] = ("light", "sensor", "number")
+    platforms: tuple[str, ...] = ("light", "sensor", "number", "button")
     try:
         await hass.config_entries.async_forward_entry_setups(entry, platforms)
     except Exception as err:  # noqa: BLE001 - Home Assistant platform setup is external
@@ -802,7 +802,7 @@ async def async_unload_entry(hass: Any, entry: Any) -> bool:
     entry_data = hass.data.get(DOMAIN, {}).get(entry.entry_id, {})
     mesh_coordinator = entry_data.get(DEVICE_540_COORDINATOR)
     if mesh_coordinator is not None:
-        platforms = ("light", "sensor", "number")
+        platforms = ("light", "sensor", "number", "button")
         unload_ok = await hass.config_entries.async_unload_platforms(entry, platforms)
         if unload_ok:
             await mesh_coordinator.async_shutdown()
