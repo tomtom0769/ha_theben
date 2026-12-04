@@ -308,6 +308,11 @@ class Device540MeshCoordinator:
             for candidate_address, _rssi in candidates:
                 try:
                     await self._device.connect(address=candidate_address, retries=1)
+                    if not self.connected:
+                        # A device that accepts the GATT link but drops it
+                        # right away is unusable (e.g. another client still
+                        # holds it); fall through to the next candidate.
+                        raise RuntimeError("connection dropped immediately")
                 except Exception as err:  # noqa: BLE001
                     errors.append(f"{candidate_address}: {err}")
                     continue

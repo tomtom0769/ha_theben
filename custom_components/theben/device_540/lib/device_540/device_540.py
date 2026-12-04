@@ -227,7 +227,7 @@ class Device540:
                 await self._client.connect(address=address)
                 break
             except:
-                if retry_cnt >= retries:
+                if retry_cnt >= retries - 1:
                     raise RuntimeError(f"connection to device {address} failed")
                 logger.info(f"connection to device {address} timed out, retying...")
         self.ctx.name = self._client.name
