@@ -116,10 +116,8 @@ class Device540ErrorFlagSensor(SensorEntity):
 class Device540OutputCurrentSensor(SensorEntity):
     """Output current register (vendor parameter 0x13) in mA.
 
-    The register stores the actual RMS output current in units of 10 mA
-    (per "IWD BLE protocol": "the actual current [10mA]"); the vendor app
-    displays the register value directly. The sensor reports the same raw
-    value in mA (raw × 10).
+    The register stores the actual RMS output current in mA; the value is
+    reported as-is.
     """
 
     _attr_should_poll = False
@@ -172,10 +170,10 @@ class Device540OutputCurrentSensor(SensorEntity):
         value = status.get("value")
         if not value:
             return
-        # uint16 LE in units of 10 mA (per doc: uint8[2]; the app parses
-        # it as int16 LE). Negative readings (inductive loads) are clamped.
+        # uint16 LE in mA (per doc: uint8[2]; the app parses it as int16 LE).
+        # Negative readings (inductive loads) are clamped.
         raw = int.from_bytes(value[0:2], "little", signed=True)
-        self._attr_native_value = max(0, raw) * 10
+        self._attr_native_value = max(0, raw)
         self._attr_available = True
 
     def _handle_status(self, status: dict) -> None:

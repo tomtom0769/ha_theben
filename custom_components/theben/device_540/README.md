@@ -49,7 +49,7 @@ Je nach Composition Data der Node entstehen:
 |---|---|---|
 | `light` | Licht (OnOff / Brightness) | Generic OnOff (0x1000), Generic Level (0x1002) |
 | `sensor` | Error flag (diagnostisch, Bits als Attribute) | Vendor-Parameter 0xFE: bit0 overcurrent, bit1 inductive load, bit2 overtemperature, bit3 undervoltage circuit |
-| `sensor` | Output current (mA) | Vendor-Parameter 0x13 (Register in 10-mA-Einheiten, Sensor meldet raw × 10) |
+| `sensor` | Output current (mA) | Vendor-Parameter 0x13 (Register direkt in mA) |
 | `number` | Minimum dimming level (0..100 %) | Vendor-Parameter 0x10, Skalierung wie die App: raw = pct/100 × 65535 (UI-Bereich der App: 1–50 %) |
 
 > Hinweis: Der Registerwert 0xFD verhält sich invers zur Temperatur (Wert
