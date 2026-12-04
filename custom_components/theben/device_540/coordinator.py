@@ -317,6 +317,12 @@ class Device540MeshCoordinator:
                 raise RuntimeError("no connectable proxy node: " + "; ".join(errors))
         LOGGER.info("connected to proxy node %s", address)
         self._last_good_proxy = address
+        if not self.connected:
+            # The link dropped again before the connect sequence finished;
+            # its disconnect callback is ignored while the connect lock is
+            # held, so without this check the caller would treat a dead
+            # connection as success and never reconnect.
+            raise RuntimeError("proxy connection dropped immediately after connecting")
         # The first paced send (entity initial reads) waits SEND_GAP_S from
         # here so nothing overlaps the connect-time proxy filter write.
         self._last_send_monotonic = asyncio.get_event_loop().time()
@@ -443,7 +449,7 @@ class Device540MeshCoordinator:
     async def _async_reconnect_loop(self) -> None:
         """Reconnect with growing backoff; each attempt re-picks the best node."""
         while not self._shutting_down:
-            delay = min(2.0 ** self._connect_failures, 30.0)
+            delay = min(2.0 ** min(self._connect_failures, 5), 30.0)
             LOGGER.info("reconnect in %.0f s (consecutive failures: %d)", delay, self._connect_failures)
             await asyncio.sleep(delay)
             if self.connected:
@@ -451,6 +457,8 @@ class Device540MeshCoordinator:
                 return
             try:
                 await self._async_connect()
+                if not self.connected:
+                    raise RuntimeError("connection dropped immediately after reconnect")
                 self._connected_since = asyncio.get_event_loop().time()
                 await self.async_persist()
                 return
