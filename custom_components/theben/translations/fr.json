@@ -26,7 +26,8 @@
         "data": {
           "interface_host": "Nom d'hôte ou adresse IP IP1",
           "interface_username": "Nom d'utilisateur IP1",
-          "interface_password": "Mot de passe de l'interface"
+          "interface_password": "Mot de passe de l'interface",
+          "create_areas": "Créer des zones pour les pièces"
         }
       },
       "bluetooth_mesh": {
@@ -72,7 +73,8 @@
         "data": {
           "interface_host": "Nom d'hôte ou adresse IP IP1",
           "interface_username": "Nom d'utilisateur IP1",
-          "interface_password": "Mot de passe de l'interface"
+          "interface_password": "Mot de passe de l'interface",
+          "create_areas": "Créer des zones pour les pièces"
         }
       },
       "interface_actions": {

@@ -26,7 +26,8 @@
         "data": {
           "interface_host": "Nome host/IP dell'interfaccia o URL di base dell'API SMARTstart",
           "interface_username": "Nome utente dell'interfaccia",
-          "interface_password": "Password dell'interfaccia"
+          "interface_password": "Password dell'interfaccia",
+          "create_areas": "Crea aree per le stanze"
         }
       },
       "bluetooth_mesh": {
@@ -72,7 +73,8 @@
         "data": {
           "interface_host": "Nome host/IP dell'interfaccia o URL di base dell'API SMARTstart",
           "interface_username": "Nome utente dell'interfaccia",
-          "interface_password": "Password dell'interfaccia"
+          "interface_password": "Password dell'interfaccia",
+          "create_areas": "Crea aree per le stanze"
         }
       },
       "interface_actions": {

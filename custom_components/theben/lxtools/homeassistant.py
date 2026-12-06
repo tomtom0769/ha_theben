@@ -293,6 +293,60 @@ def _group_is_connected(project: Project, group: object, configured_channel_ids:
     return False
 
 
+def _channel_has_true_parameter(channel: Channel, name: str) -> bool:
+    """Return whether a boolean channel parameter is enabled."""
+    value = channel.parameters.get(name)
+    return isinstance(value, str) and value.strip().casefold() in {"true", "1"}
+
+
+def _group_participating_channels(
+    project: Project,
+    group: object,
+    configured_channel_ids: set[str],
+) -> Iterable[Channel]:
+    """Yield configured actuator channels that bind to a project group."""
+    group_id = _normalized_id(getattr(group, "id", None))
+    group_address = getattr(group, "address", None)
+    function_channel_ids = {
+        actuator_ref
+        for floor in project.floors
+        for room in floor.rooms
+        for function in room.functions
+        if group_id and any(_normalized_id(ref) == group_id for ref in function.group_refs)
+        for actuator_ref in function.actuator_refs
+    }
+    for device in project.devices:
+        for channel in device.channels:
+            if channel.id not in configured_channel_ids:
+                continue
+            if channel.id in function_channel_ids:
+                yield channel
+                continue
+            for datapoint in channel.datapoints:
+                if group_address and datapoint.address == group_address:
+                    yield channel
+                    break
+                if group_id and datapoint.role.startswith("group@{"):
+                    role_group_id = _normalized_id(
+                        datapoint.role.partition("}/")[0].removeprefix("group@{")
+                    )
+                    if role_group_id == group_id:
+                        yield channel
+                        break
+
+
+def _affected_sensor_addresses(project: Project) -> set[str]:
+    """Return addresses carried by sensor/input channels marked as affected."""
+    return {
+        datapoint.address
+        for device in project.devices
+        for channel in device.channels
+        if channel.kind == ChannelKind.SENSOR and channel.affected
+        for datapoint in channel.datapoints
+        if datapoint.address
+    }
+
+
 def _add_binary_sensors(
     project: Project,
     result: HomeAssistantProject,
@@ -302,11 +356,12 @@ def _add_binary_sensors(
 ) -> None:
     """Expose useful status datapoints that are not room functions."""
     seen: set[tuple[str, str]] = set()
+    affected_sensor_addresses = _affected_sensor_addresses(project)
     safety_roles = {
-        "SicherheitWind1": "Wind safety 1",
-        "SicherheitWind2": "Wind safety 2",
-        "SicherheitFrost": "Frost safety",
-        "SicherheitRegen": "Rain safety",
+        "SicherheitWind1": ("Wind safety 1", "teilnahmeWindalarm"),
+        "SicherheitWind2": ("Wind safety 2", "teilnahmeWindalarm"),
+        "SicherheitFrost": ("Frost safety", "teilnahmeFrost"),
+        "SicherheitRegen": ("Rain safety", "teilnahmeRegen"),
     }
 
     for device in project.devices:
@@ -318,6 +373,8 @@ def _add_binary_sensors(
                 if not datapoint.address:
                     continue
                 if datapoint.role == "WindowContact":
+                    if datapoint.address not in affected_sensor_addresses:
+                        continue
                     address = int_to_ga(datapoint.address)
                     key = (datapoint.role, address)
                     if key in seen:
@@ -334,6 +391,9 @@ def _add_binary_sensors(
                         )
                     )
                 elif datapoint.role in safety_roles:
+                    label, participation = safety_roles[datapoint.role]
+                    if not _channel_has_true_parameter(channel, participation):
+                        continue
                     address = int_to_ga(datapoint.address)
                     if address in excluded_addresses:
                         continue
@@ -343,7 +403,7 @@ def _add_binary_sensors(
                     seen.add(key)
                     result.binary_sensors.append(
                         KnxBinarySensor(
-                            name=safety_roles[datapoint.role],
+                            name=label,
                             address=address,
                             device_class="safety",
                             unique_id=f"binary_sensor_{datapoint.role}_{address}",
@@ -360,6 +420,7 @@ def _add_project_group_entities(
 ) -> None:
     """Map explicit global controls and safe blind-control groups from an LXP."""
     global_button_roles = {"Zentral Aus", "Panik"}
+    global_button_parameters = {"Panik": "teilnahmePanik"}
     safety_terms = {"alarm", "wind", "rain", "frost", "safety"}
 
     for group in project.groups:
@@ -370,6 +431,12 @@ def _add_project_group_entities(
         address = int_to_ga(group.address)
         normalized_name = group.name.casefold()
         if group.name in global_button_roles:
+            participation = global_button_parameters.get(group.name)
+            if participation and not any(
+                _channel_has_true_parameter(channel, participation)
+                for channel in _group_participating_channels(project, group, configured_channel_ids)
+            ):
+                continue
             result.buttons.append(
                 KnxButton(
                     name=group.name,

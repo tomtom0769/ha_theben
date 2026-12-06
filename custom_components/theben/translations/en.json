@@ -24,7 +24,8 @@
         "data": {
           "interface_host": "Interface hostname or IP address",
           "interface_username": "Interface username",
-          "interface_password": "Interface password"
+          "interface_password": "Interface password",
+          "create_areas": "Create areas for rooms"
         }
       },
       "luxorliving_ip1": {
@@ -33,7 +34,8 @@
         "data": {
           "interface_host": "Interface hostname or IP address",
           "interface_username": "Interface username",
-          "interface_password": "Interface password"
+          "interface_password": "Interface password",
+          "create_areas": "Create areas for rooms"
         }
       },
       "luxorliving_smartstart": {
@@ -42,7 +44,8 @@
         "data": {
           "interface_host": "Interface hostname or IP address",
           "interface_username": "Interface username",
-          "interface_password": "Interface password"
+          "interface_password": "Interface password",
+          "create_areas": "Create areas for rooms"
         }
       },
       "bluetooth_mesh": {
@@ -88,7 +91,8 @@
         "data": {
           "interface_host": "Interface hostname or IP address",
           "interface_username": "Interface username",
-          "interface_password": "Interface password"
+          "interface_password": "Interface password",
+          "create_areas": "Create areas for rooms"
         }
       },
       "interface_actions": {

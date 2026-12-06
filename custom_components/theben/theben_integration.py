@@ -28,6 +28,8 @@ from .const import (
     CONF_INTERFACE_PASSWORD,
     CONF_INTERFACE_USERNAME,
     CONF_INTERFACE_VERIFY_SSL,
+    CONF_CREATE_AREAS,
+    DEFAULT_CREATE_AREAS,
     CONF_SMARTSTART_POLL_INTERVAL,
     DEFAULT_SMARTSTART_POLL_INTERVAL,
     CONF_KNX_HOST,
@@ -100,6 +102,7 @@ class LuxorLivingRuntimeData:
     project: HomeAssistantProject
     knx_interface: IKNXInterface | None = None
     datapoint_transport: Any | None = None
+    create_areas: bool = False
 
 
 def _knx_host_from_interface_host(host: str) -> str:
@@ -186,6 +189,13 @@ def _configured_connector_type(entry: Any) -> str:
     """Return an entry's connector type; old entries are LUXORliving entries."""
     data = getattr(entry, "data", {}) or {}
     return str(data.get(CONF_CONNECTOR_TYPE, CONNECTOR_LUXORLIVING))
+
+
+def _configured_create_areas(entry: Any) -> bool:
+    """Return whether the entry should create HA areas for LXP rooms."""
+    options = getattr(entry, "options", {}) or {}
+    data = getattr(entry, "data", {}) or {}
+    return bool(options.get(CONF_CREATE_AREAS, data.get(CONF_CREATE_AREAS, DEFAULT_CREATE_AREAS)))
 
 
 def _configured_interface_host(entry: Any) -> str:
@@ -717,6 +727,7 @@ async def async_setup_entry(hass: Any, entry: Any) -> bool:
         title=entry.title or project_name,
         project_file=project_file,
         project=project,
+        create_areas=_configured_create_areas(entry),
     )
     if _configured_connector_type(entry) == CONNECTOR_LUXORLIVING_SMARTSTART:
         runtime_data.datapoint_transport = SmartstartDatapointTransport(

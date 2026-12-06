@@ -17,6 +17,7 @@ def _iter_channels(device_el: ET.Element) -> Iterable[Channel]:
                 name=channel.get("name", ""),
                 kind=kind,
                 id=channel.get("id"),
+                affected=channel.get("affected", "0") == "1",
             )
             for param in channel.findall("lx:parameter", _NAMESPACE):
                 name = param.get("name")

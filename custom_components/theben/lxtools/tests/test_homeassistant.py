@@ -295,17 +295,11 @@ def test_extract_homeassistant_entities_from_sro_project_groups_and_statuses():
 
     assert [(button.name, button.address) for button in entities.buttons] == [
         ("Zentral Aus", "5/1/249"),
-        ("Panik", "5/1/248"),
     ]
 
-    assert len(entities.binary_sensors) == 9
-    assert sum(sensor.device_class == "window" for sensor in entities.binary_sensors) == 5
-    assert {sensor.name for sensor in entities.binary_sensors if sensor.device_class == "safety"} == {
-        "Wind safety 1",
-        "Wind safety 2",
-        "Frost safety",
-        "Rain safety",
-    }
+    # Safety binary sensors, Panik and window contacts are only exposed when
+    # their enabling condition is met; lxp_03 has none of them configured.
+    assert entities.binary_sensors == []
     assert entities.diagnostics.unknown_datapoint_roles == []
 
 
@@ -330,6 +324,15 @@ def test_optional_entities_require_a_configured_function_connection():
             Datapoint(address="300", role="ZentralAus"),
         ],
     )
+    # A window contact is only exposed when an affected input carries the
+    # same address.
+    window_input = Channel(
+        name="Window input",
+        kind=ChannelKind.SENSOR,
+        id="window-input",
+        affected=True,
+        datapoints=[Datapoint(address="101", role="OnOff")],
+    )
     project = Project(
         name="Connected only",
         devices=[
@@ -340,7 +343,7 @@ def test_optional_entities_require_a_configured_function_connection():
                 serial_number=None,
                 id="device-1",
                 is_virtual=False,
-                channels=[connected, unconnected],
+                channels=[connected, unconnected, window_input],
             )
         ],
         floors=[
@@ -372,6 +375,61 @@ def test_optional_entities_require_a_configured_function_connection():
     assert [(cover.name, cover.move_long_address, cover.move_short_address) for cover in entities.covers] == [
         ("All blinds", int_to_ga("200"), int_to_ga("201"))
     ]
+
+
+def test_window_contact_requires_an_affected_input_at_the_same_address():
+    def build(affected: bool | None) -> Project:
+        channels = [
+            Channel(
+                name="Blind",
+                kind=ChannelKind.ACTUATOR,
+                id="blind",
+                datapoints=[Datapoint(address="101", role="WindowContact")],
+            )
+        ]
+        if affected is not None:
+            channels.append(
+                Channel(
+                    name="Input",
+                    kind=ChannelKind.SENSOR,
+                    id="input",
+                    affected=affected,
+                    datapoints=[Datapoint(address="101", role="OnOff")],
+                )
+            )
+        return Project(
+            name="WC",
+            devices=[
+                Device(
+                    name="Device",
+                    app_id=None,
+                    address=None,
+                    serial_number=None,
+                    id="device-1",
+                    is_virtual=False,
+                    channels=channels,
+                )
+            ],
+            floors=[
+                Floor(
+                    name="Ground",
+                    id="floor-1",
+                    rooms=[
+                        Room(
+                            name="Living",
+                            id="room-1",
+                            functions=[
+                                Function(type="Blind", id="function-1", type_index=None, actuator_refs=["blind"])
+                            ],
+                        )
+                    ],
+                )
+            ],
+        )
+
+    assert len(extract_homeassistant_entities(build(True)).binary_sensors) == 1
+    assert extract_homeassistant_entities(build(False)).binary_sensors == []
+    assert extract_homeassistant_entities(build(None)).binary_sensors == []
 
 
 def test_extract_homeassistant_entities_from_standard_knx_functions():
@@ -425,11 +483,91 @@ def test_extract_homeassistant_entities_from_lxp_04_blind_project():
     entities = extract_homeassistant_entities(parse_lxp(project_path))
 
     assert len(entities.covers) == 10
-    assert len(entities.binary_sensors) == 14
+    assert len(entities.binary_sensors) == 3
     assert [(button.name, button.address) for button in entities.buttons] == [("Panik", "5/1/248")]
     assert entities.diagnostics.unsupported_function_types == {}
     assert entities.diagnostics.unknown_datapoint_roles == []
     assert entities.diagnostics.missing_actuator_refs == []
+
+
+def test_safety_entities_follow_teilnahme_parameters():
+    hil_path = Path(__file__).resolve().parents[4] / "testdata" / "HIL-SMST.lxp"
+    hil = extract_homeassistant_entities(parse_lxp(hil_path))
+
+    # HIL-SMST: wind/rain/frost participation is disabled, panic is enabled
+    # and no window contact has a matching affected input.
+    assert hil.binary_sensors == []
+    assert [(button.name, button.address) for button in hil.buttons] == [
+        ("Zentral Aus", "5/1/249"),
+        ("Panik", "5/1/248"),
+    ]
+
+
+def test_safety_entities_appear_when_participation_is_enabled():
+    channel = Channel(
+        name="Blind",
+        kind=ChannelKind.ACTUATOR,
+        id="blind",
+        parameters={
+            "teilnahmeWindalarm": "true",
+            "teilnahmeRegen": "true",
+            "teilnahmeFrost": "true",
+            "teilnahmePanik": "true",
+        },
+        datapoints=[
+            Datapoint(address="100", role="SicherheitWind1"),
+            Datapoint(address="101", role="SicherheitWind2"),
+            Datapoint(address="102", role="SicherheitRegen"),
+            Datapoint(address="103", role="SicherheitFrost"),
+            Datapoint(address="10744", role="Panik"),
+        ],
+    )
+    project = Project(
+        name="Safety",
+        devices=[
+            Device(
+                name="Actuator",
+                app_id=None,
+                address=None,
+                serial_number=None,
+                id="device-1",
+                is_virtual=False,
+                channels=[channel],
+            )
+        ],
+        floors=[
+            Floor(
+                name="Ground",
+                id="floor-1",
+                rooms=[
+                    Room(
+                        name="Living",
+                        id="room-1",
+                        functions=[
+                            Function(
+                                type="Blind",
+                                id="function-1",
+                                type_index=None,
+                                actuator_refs=["blind"],
+                                group_refs=["panic"],
+                            )
+                        ],
+                    )
+                ],
+            )
+        ],
+        groups=[Group(name="Panik", address="10744", id="panic")],
+    )
+
+    entities = extract_homeassistant_entities(project)
+
+    assert {sensor.name for sensor in entities.binary_sensors if sensor.device_class == "safety"} == {
+        "Wind safety 1",
+        "Wind safety 2",
+        "Rain safety",
+        "Frost safety",
+    }
+    assert [(button.name, button.address) for button in entities.buttons] == [("Panik", int_to_ga("10744"))]
 
 
 def test_extract_homeassistant_entities_from_lxp_05_full_project():
@@ -440,7 +578,7 @@ def test_extract_homeassistant_entities_from_lxp_05_full_project():
     assert len(entities.covers) == 30
     assert len(entities.climates) == 16
     assert len(entities.weather) == 1
-    assert len(entities.binary_sensors) == 42
+    assert len(entities.binary_sensors) == 5
     assert len(entities.buttons) == 7
     assert ("EG Eingang Ist", "1/3/2", "temperature") in {
         (sensor.name, sensor.address, sensor.value_type) for sensor in entities.sensors

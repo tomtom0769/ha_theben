@@ -30,6 +30,7 @@ class Channel:
     id: Optional[str] = None
     datapoints: List[Datapoint] = field(default_factory=list)
     parameters: Dict[str, str] = field(default_factory=dict)
+    affected: bool = False
 
     def blocks(self) -> List[FunctionBlock]:
         by_kind: dict[BlockKind, dict[str, list[Datapoint]]] = {}

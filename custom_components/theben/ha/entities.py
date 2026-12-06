@@ -131,6 +131,8 @@ class LXEntity(Entity):
         Area assignment is cosmetic: registry errors are logged and must never
         prevent the entity itself from being created.
         """
+        if not getattr(self._runtime_data, "create_areas", False):
+            return
         model = getattr(self, "_model", None)
         floor_name = str(getattr(model, "floor_name", "") or "").strip()
         room_name = str(getattr(model, "room_name", "") or "").strip()

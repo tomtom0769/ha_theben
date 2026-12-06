@@ -48,6 +48,7 @@ except ImportError:  # pragma: no cover - only used in unit tests without Home A
     process_uploaded_file = None  # type: ignore[assignment]
 
 from .const import (
+    CONF_CREATE_AREAS,
     CONF_INTERFACE_HOST,
     CONF_INTERFACE_PASSWORD,
     CONF_INTERFACE_USERNAME,
@@ -78,6 +79,7 @@ from .const import (
     CONNECTOR_LUXORLIVING_SMARTSTART,
     DEFAULT_MESH_POLL_INTERVAL,
     DEFAULT_KNX_PORT,
+    DEFAULT_CREATE_AREAS,
     CONF_SMARTSTART_POLL_INTERVAL,
     DEFAULT_SMARTSTART_POLL_INTERVAL,
 )
@@ -94,6 +96,7 @@ from .theben_integration import (
     async_set_interface_tunnel_enabled,
     async_select_managed_project_file,
     ProjectFileAccessError,
+    _configured_create_areas,
 )
 from .luxor_living.interface import ThebenInterfaceAuthenticationError, ThebenInterfaceError
 from .lxtools.parser import parse_lxp_text
@@ -447,6 +450,7 @@ def _interface_settings_schema(
     *,
     smartstart: bool = False,
     secure_current: dict[str, Any] | None = None,
+    current_create_areas: bool = DEFAULT_CREATE_AREAS,
 ) -> Any:
     schema: dict[Any, Any] = {}
     if current_host:
@@ -461,6 +465,7 @@ def _interface_settings_schema(
         schema[vol.Optional(CONF_INTERFACE_PASSWORD, default=current_password)] = _text_selector(password=True)
     else:
         schema[vol.Optional(CONF_INTERFACE_PASSWORD)] = _text_selector(password=True)
+    schema[vol.Optional(CONF_CREATE_AREAS, default=current_create_areas)] = _boolean_selector()
     return _smartstart_secure_schema(schema, secure_current) if smartstart else vol.Schema(schema)
 
 
@@ -470,12 +475,14 @@ def _initial_interface_settings_schema(
     current_password: str = "",
     *,
     smartstart: bool = False,
+    current_create_areas: bool = DEFAULT_CREATE_AREAS,
 ) -> Any:
     """Build the first-run interface configuration form after an LXP import."""
     schema: dict[Any, Any] = {
         vol.Optional(CONF_INTERFACE_HOST, default=current_host): _text_selector(),
         vol.Optional(CONF_INTERFACE_USERNAME, default=current_username or "admin"): _text_selector(),
         vol.Optional(CONF_INTERFACE_PASSWORD, default=current_password): _text_selector(password=True),
+        vol.Optional(CONF_CREATE_AREAS, default=current_create_areas): _boolean_selector(),
     }
     return _smartstart_secure_schema(schema) if smartstart else vol.Schema(schema)
 
@@ -588,6 +595,7 @@ class LuxorLivingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                             CONF_INTERFACE_PASSWORD: password,
                             CONF_KNX_HOST: _knx_host_from_interface_host(host),
                             CONF_KNX_PORT: DEFAULT_KNX_PORT,
+                            CONF_CREATE_AREAS: bool(user_input.get(CONF_CREATE_AREAS, DEFAULT_CREATE_AREAS)),
                         },
                     )
         return self.async_show_form(
@@ -623,6 +631,7 @@ class LuxorLivingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                             CONF_INTERFACE_HOST: host,
                             CONF_INTERFACE_USERNAME: username,
                             CONF_INTERFACE_PASSWORD: password,
+                            CONF_CREATE_AREAS: bool(user_input.get(CONF_CREATE_AREAS, DEFAULT_CREATE_AREAS)),
                         },
                     )
         return self.async_show_form(
@@ -741,6 +750,7 @@ class LuxorLivingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 data = {
                     CONF_CONNECTOR_TYPE: self._pending_connector_type,
                     CONF_PROJECT_FILE: self._pending_project_file,
+                    CONF_CREATE_AREAS: bool(user_input.get(CONF_CREATE_AREAS, DEFAULT_CREATE_AREAS)),
                 }
                 if host:
                     data.update(
@@ -1007,6 +1017,7 @@ class LuxorLivingOptionsFlow(config_entries.OptionsFlow):
                     CONF_INTERFACE_HOST: interface_host,
                     CONF_INTERFACE_USERNAME: interface_username,
                     CONF_INTERFACE_PASSWORD: interface_password,
+                    CONF_CREATE_AREAS: bool(user_input.get(CONF_CREATE_AREAS, DEFAULT_CREATE_AREAS)),
                 },
             )
             if interface_host:
@@ -1026,6 +1037,7 @@ class LuxorLivingOptionsFlow(config_entries.OptionsFlow):
                 current_username,
                 current_password,
                 smartstart=False,
+                current_create_areas=_configured_create_areas(self.config_entry),
             ),
             errors={},
             description_placeholders={"connection_state": connection_state},

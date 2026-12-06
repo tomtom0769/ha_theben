@@ -25,6 +25,7 @@
           "interface_host": "Interface hostname or IP address",
           "interface_username": "Interface username",
           "interface_password": "Interface password",
+          "create_areas": "Create areas for rooms",
           "knx_secure_user_id": "KNX Secure user ID",
           "knx_secure_user_password": "KNX Secure user password",
           "knx_secure_device_auth": "KNX Secure device authentication password",
@@ -38,7 +39,8 @@
         "data": {
           "interface_host": "Interface hostname or IP address",
           "interface_username": "Interface username",
-          "interface_password": "Interface password"
+          "interface_password": "Interface password",
+          "create_areas": "Create areas for rooms"
         }
       },
       "luxorliving_smartstart": {
@@ -47,7 +49,8 @@
         "data": {
           "interface_host": "Interface hostname or IP address",
           "interface_username": "Interface username",
-          "interface_password": "Interface password"
+          "interface_password": "Interface password",
+          "create_areas": "Create areas for rooms"
         }
       },
       "bluetooth_mesh": {
@@ -96,6 +99,7 @@
           "interface_host": "Interface hostname or IP address",
           "interface_username": "Interface username",
           "interface_password": "Interface password",
+          "create_areas": "Create areas for rooms",
           "knx_secure_user_id": "KNX Secure user ID",
           "knx_secure_user_password": "KNX Secure user password",
           "knx_secure_device_auth": "KNX Secure device authentication password",

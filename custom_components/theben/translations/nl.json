@@ -26,7 +26,8 @@
         "data": {
           "interface_host": "IP1-hostnaam of IP-adres",
           "interface_username": "IP1-gebruikersnaam",
-          "interface_password": "Interfacewachtwoord"
+          "interface_password": "Interfacewachtwoord",
+          "create_areas": "Gebieden aanmaken voor ruimtes"
         }
       },
       "bluetooth_mesh": {
@@ -72,7 +73,8 @@
         "data": {
           "interface_host": "IP1-hostnaam of IP-adres",
           "interface_username": "IP1-gebruikersnaam",
-          "interface_password": "Interfacewachtwoord"
+          "interface_password": "Interfacewachtwoord",
+          "create_areas": "Gebieden aanmaken voor ruimtes"
         }
       },
       "interface_actions": {
