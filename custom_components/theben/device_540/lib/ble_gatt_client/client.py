@@ -189,6 +189,12 @@ class BleGattClient:
         """
 
         client = self._require_client()
+        backend = getattr(client, "_backend", client)
+        # The BlueZ backend warns and returns 23 when the MTU was never
+        # acquired; report the same default without triggering the warning.
+        if hasattr(backend, "_mtu_size"):
+            mtu = backend._mtu_size
+            return 23 if mtu is None else mtu
         return client.mtu_size
 
     async def _acquire_mtu(self) -> None:
@@ -196,11 +202,13 @@ class BleGattClient:
 
         The BlueZ backend only reports the real MTU after ``_acquire_mtu`` was
         called once; reading ``mtu_size`` before that warns and returns the
-        default 23. Other backends have no such method and are left untouched.
-        A failure here must never abort the connection.
+        default 23. That method lives on the platform backend (``_backend`` on
+        bleak's public ``BleakClient`` wrapper), so look there. A failure here
+        must never abort the connection.
         """
         client = self._client
-        acquire = getattr(client, "_acquire_mtu", None)
+        backend = getattr(client, "_backend", client)
+        acquire = getattr(backend, "_acquire_mtu", None)
         if acquire is None:
             return
         try:

@@ -256,10 +256,6 @@ class Device540MeshCoordinator:
             await self.async_persist()
         except Exception as err:  # noqa: BLE001
             LOGGER.warning("could not request a fresh provisioner address: %s", err)
-        self._elements = self.elements_from_composition() or self._elements
-        if self._poll_interval > 0 and self._elements:
-            self._poll_task = self.hass.async_create_task(self._async_poll_loop())
-        self._register_services()
 
     async def _async_ensure_composition(self) -> None:
         """Fetch composition data for every device node missing it.
@@ -816,6 +812,10 @@ class Device540MeshCoordinator:
     # ------------------------------------------------------------------ #
 
     def _register_services(self) -> None:
+        if self._service_removes:
+            # Already registered; re-registering would add duplicate removal
+            # callbacks that then warn about unknown services on shutdown.
+            return
         hass = self.hass
 
         async def handle_provision(call) -> None:
