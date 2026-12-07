@@ -36,6 +36,13 @@
         "data": {
           "mesh_file": "Mesh-Kontextdatei (.json oder .tpf)"
         }
+      },
+      "bluetooth_mesh_device_540": {
+        "title": "540-Series-Proxy-Gerät auswählen",
+        "description": "Wählen Sie, wie Home Assistant sich mit dem Mesh verbindet. „Automatisch“ wählt das erreichbare Projektgerät mit der besten Signalstärke. Erreichbare Projektgeräte: {node_names}.",
+        "data": {
+          "mesh_ble_address": "Proxy-Gerät"
+        }
       }
     },
     "error": {
@@ -44,6 +51,8 @@
       "project_file_access_error": "Projektdatei konnte nicht gelesen oder kopiert werden",
       "invalid_mesh_export": "Der 540-Series-Export ist ungültig: {error_detail}",
       "mesh_export_read_error": "Der 540-Series-Export konnte nicht gelesen werden",
+      "no_mesh_devices_found": "Derzeit ist kein 540-Series-Projektgerät erreichbar. Stellen Sie sicher, dass ein Mesh-Knoten mit Strom versorgt und in Reichweite eines Bluetooth-Adapters oder -Proxys ist, und versuchen Sie es erneut.",
+      "invalid_mesh_ble_address": "Wählen Sie eines der erreichbaren Projektgeräte oder den automatischen Modus",
       "missing_interface_settings": "Geben Sie das Schnittstellenpasswort ein oder lassen Sie den Host leer, um die Einrichtung zu überspringen",
       "interface_connection_failed": "Die Verbindungsprüfung der LUXORliving-Schnittstelle ist fehlgeschlagen",
       "interface_tunnel_enable_failed": "Das LUXORliving-Tunneling konnte nicht aktiviert werden",

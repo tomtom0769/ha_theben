@@ -226,10 +226,10 @@ class Device540:
             try:
                 await self._client.connect(address=address)
                 break
-            except:
+            except Exception as err:
                 if retry_cnt >= retries - 1:
-                    raise RuntimeError(f"connection to device {address} failed")
-                logger.info(f"connection to device {address} timed out, retying...")
+                    raise RuntimeError(f"connection to device {address} failed: {err}") from err
+                logger.info(f"connection to device {address} timed out, retrying...: {err}")
         self.ctx.name = self._client.name
         try:
             await self._client.register_rx_callback(uuid=MeshGattChar.UUID_MESH_PROVISIONING_DATA_OUT, callback=self.msg_callback)

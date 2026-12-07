@@ -351,30 +351,42 @@ def _mesh_ble_candidates(hass: Any, context: dict[str, Any]) -> list[dict[str, s
     return sorted(candidates.values(), key=lambda candidate: candidate["label"])
 
 
-def _mesh_ble_address_schema(hass: Any, context: dict[str, Any], ble_address: str) -> Any:
-    """Form schema for picking the proxy node: automatic, scan or manual entry."""
-    candidates = _mesh_ble_candidates(hass, context)
-    automatic = {"value": AUTOMATIC_BLE_ADDRESS, "label": "Automatisch (beste Signalstärke)"}
-    if not candidates:
-        return vol.Schema(
-            {vol.Required(CONF_MESH_BLE_ADDRESS, default=ble_address): str}
-        )
+def _context_node_names(context: dict[str, Any]) -> list[str]:
+    """Return the configured project node names of a mesh context."""
+    return [
+        str(node.get("name")).strip()
+        for node in context.get("nodes", [])
+        if node.get("name")
+    ]
+
+
+def _mesh_ble_address_schema(candidates: list[dict[str, str]]) -> Any:
+    """Form schema for picking the proxy node.
+
+    Only offers meaningful choices: automatic selection (best signal strength)
+    or one of the project devices that is currently reachable. A free-text
+    address field is intentionally avoided because users cannot know whether a
+    MAC address or something else is expected.
+    """
+    automatic = {"value": AUTOMATIC_BLE_ADDRESS, "label": "Automatic (best signal strength)"}
+    options = [automatic] + [
+        {"value": candidate["value"], "label": candidate["label"]}
+        for candidate in candidates
+    ]
     if selector is not None and hasattr(selector, "SelectSelector"):
         select_selector = selector.SelectSelector
         select_config = getattr(selector, "SelectSelectorConfig", None)
         select_option = getattr(selector, "SelectOptionDict", dict)
-        built = [select_option(**automatic)]
-        for candidate in candidates:
-            built.append(select_option(**candidate))
+        built = [select_option(**option) for option in options]
         if select_config is not None:
             try:
                 field = select_selector(select_config(options=built))
             except TypeError:
-                field = vol.In([AUTOMATIC_BLE_ADDRESS] + [candidate["value"] for candidate in candidates])
+                field = vol.In([option["value"] for option in options])
         else:
-            field = vol.In([candidate["value"] for candidate in candidates])
+            field = vol.In([option["value"] for option in options])
     else:
-        field = vol.In([AUTOMATIC_BLE_ADDRESS] + [candidate["value"] for candidate in candidates])
+        field = vol.In([option["value"] for option in options])
     return vol.Schema({vol.Required(CONF_MESH_BLE_ADDRESS, default=AUTOMATIC_BLE_ADDRESS): field})
 
 
@@ -835,20 +847,29 @@ class LuxorLivingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_bluetooth_mesh_device_540(
         self, user_input: dict[str, Any] | None = None
     ):
-        """Pick the proxy node to connect to (scanned or entered manually)."""
+        """Pick the proxy node: automatic (best RSSI) or a reachable project device."""
         context = self._mesh_context
         errors: dict[str, str] = {}
         if context is None:
             return await self.async_step_bluetooth_mesh()
+        candidates = _mesh_ble_candidates(self.hass, context)
+        candidate_addresses = {str(candidate["value"]).upper() for candidate in candidates}
         if user_input is None:
-            ble_address = ""
+            if not candidates:
+                # Tell the user that nothing is reachable instead of showing a
+                # misleading address field. Automatic mode stays selectable so
+                # the entry can still be created and connect later.
+                errors["base"] = "no_mesh_devices_found"
         else:
             raw = str(user_input.get(CONF_MESH_BLE_ADDRESS, "")).strip()
-            if raw == AUTOMATIC_BLE_ADDRESS:
-                raw = ""
-            ble_address = raw.upper()
-            if not ble_address:
+            if raw in ("", AUTOMATIC_BLE_ADDRESS):
                 # Automatic mode (best RSSI): empty address is the signal.
+                ble_address = ""
+            else:
+                ble_address = raw.upper()
+                if ble_address not in candidate_addresses:
+                    errors[CONF_MESH_BLE_ADDRESS] = "invalid_mesh_ble_address"
+            if not errors:
                 net_key = bytes.fromhex(context.get("net_key", ""))
                 if hasattr(self, "async_set_unique_id"):
                     await self.async_set_unique_id(_context_unique_id(net_key))
@@ -861,39 +882,23 @@ class LuxorLivingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         CONF_CONNECTOR_TYPE: CONNECTOR_BLUETOOTH_MESH,
                         CONF_MESH_STACK: MESH_STACK_DEVICE_540,
                         CONF_MESH_CONTEXT: context,
-                        CONF_MESH_BLE_ADDRESS: "",
+                        CONF_MESH_BLE_ADDRESS: ble_address,
                         CONF_MESH_ELEMENTS: [],
                     },
                     options={
                         CONF_MESH_POLL_INTERVAL: DEFAULT_MESH_POLL_INTERVAL,
                     },
                 )
-            net_key = bytes.fromhex(context.get("net_key", ""))
-            if hasattr(self, "async_set_unique_id"):
-                await self.async_set_unique_id(_context_unique_id(net_key))
-                if hasattr(self, "_abort_if_unique_id_configured"):
-                    self._abort_if_unique_id_configured()
-            name = _context_display_name(context)
-            return self.async_create_entry(
-                title=f"540 Series (device_540) - {name}",
-                data={
-                    CONF_CONNECTOR_TYPE: CONNECTOR_BLUETOOTH_MESH,
-                    CONF_MESH_STACK: MESH_STACK_DEVICE_540,
-                    CONF_MESH_CONTEXT: context,
-                    CONF_MESH_BLE_ADDRESS: ble_address,
-                    CONF_MESH_ELEMENTS: [],
-                },
-                options={
-                    CONF_MESH_POLL_INTERVAL: DEFAULT_MESH_POLL_INTERVAL,
-                },
-            )
 
         return self.async_show_form(
             step_id="bluetooth_mesh_device_540",
-            data_schema=_mesh_ble_address_schema(self.hass, context, ble_address),
+            data_schema=_mesh_ble_address_schema(candidates),
             errors=errors,
-            description_placeholders={"error_detail": self._mesh_error_detail},
+            description_placeholders={
+                "node_names": ", ".join(_context_node_names(context)) or "-",
+            },
         )
+
 
 class LuxorLivingOptionsFlow(config_entries.OptionsFlow):
     """Handle integration options."""

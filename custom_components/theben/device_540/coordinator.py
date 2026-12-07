@@ -309,37 +309,30 @@ class Device540MeshCoordinator:
     async def _async_connect_locked(self) -> None:
         if self._device is None:
             self._device = self._build_device()
-        if self._ble_address:
-            await self._device.connect(address=self._ble_address)
-            address = self._ble_address
-        else:
-            # Automatic mode: try the visible context nodes one by one, best
-            # RSSI first. A device that refuses the connection (e.g. because
-            # another GATT client already holds it) is skipped.
-            candidates = self._visible_proxies()
-            if not candidates:
-                raise RuntimeError("no visible proxy node matching the context nodes")
-            # Prefer the last working proxy to avoid flip-flopping between
-            # devices when several are visible.
-            if self._last_good_proxy:
-                candidates.sort(key=lambda item: item[1] != self._last_good_proxy)
-            errors = []
-            address = None
-            for candidate_address, _rssi in candidates:
-                try:
-                    await self._device.connect(address=candidate_address, retries=1)
-                    if not self.connected:
-                        # A device that accepts the GATT link but drops it
-                        # right away is unusable (e.g. another client still
-                        # holds it); fall through to the next candidate.
-                        raise RuntimeError("connection dropped immediately")
-                except Exception as err:  # noqa: BLE001
-                    errors.append(f"{candidate_address}: {err}")
-                    continue
-                address = candidate_address
-                break
-            if address is None:
-                raise RuntimeError("no connectable proxy node: " + "; ".join(errors))
+        # Try the pinned proxy node first (if configured) and then fall back to
+        # the other visible project nodes, best RSSI first. A pinned node that
+        # is temporarily out of range must not prevent connecting through any
+        # other node of the same mesh.
+        candidates = self._connect_candidates()
+        if not candidates:
+            raise RuntimeError("no visible proxy node matching the context nodes")
+        errors = []
+        address = None
+        for candidate_address in candidates:
+            try:
+                await self._device.connect(address=candidate_address, retries=1)
+                if not self.connected:
+                    # A device that accepts the GATT link but drops it
+                    # right away is unusable (e.g. another client still
+                    # holds it); fall through to the next candidate.
+                    raise RuntimeError("connection dropped immediately")
+            except Exception as err:  # noqa: BLE001
+                errors.append(f"{candidate_address}: {err}")
+                continue
+            address = candidate_address
+            break
+        if address is None:
+            raise RuntimeError("no connectable proxy node: " + "; ".join(errors))
         LOGGER.info("connected to proxy node %s", address)
         self._last_good_proxy = address
         if not self.connected:
@@ -353,7 +346,21 @@ class Device540MeshCoordinator:
         self._last_send_monotonic = asyncio.get_event_loop().time()
         self._notify_availability_changed()
 
-    def _visible_proxies(self) -> list[tuple[int, str]]:
+    def _connect_candidates(self) -> list[str]:
+        """Ordered BLE addresses to try: pinned node first, then visible nodes."""
+        visible = [address for address, _rssi in self._visible_proxies()]
+        if self._last_good_proxy and self._last_good_proxy in visible:
+            visible.remove(self._last_good_proxy)
+            visible.insert(0, self._last_good_proxy)
+        candidates: list[str] = []
+        if self._ble_address:
+            candidates.append(self._ble_address)
+        for address in visible:
+            if address not in candidates:
+                candidates.append(address)
+        return candidates
+
+    def _visible_proxies(self) -> list[tuple[str, int]]:
         """Return visible context node addresses sorted by RSSI (best first)."""
         try:
             from homeassistant.components import bluetooth
