@@ -138,6 +138,10 @@ class BleGattClient:
             self._last_address = client.address
             self._last_name = client.name
 
+            # The BlueZ backend only reports the real ATT MTU after it was
+            # acquired once; otherwise ``mtu_size`` warns and falls back to 23.
+            await self._acquire_mtu()
+
             logger.info(f"connected to {client.address} {client.name}")
 
             return True
@@ -186,6 +190,23 @@ class BleGattClient:
 
         client = self._require_client()
         return client.mtu_size
+
+    async def _acquire_mtu(self) -> None:
+        """Negotiate the ATT MTU right after connecting.
+
+        The BlueZ backend only reports the real MTU after ``_acquire_mtu`` was
+        called once; reading ``mtu_size`` before that warns and returns the
+        default 23. Other backends have no such method and are left untouched.
+        A failure here must never abort the connection.
+        """
+        client = self._client
+        acquire = getattr(client, "_acquire_mtu", None)
+        if acquire is None:
+            return
+        try:
+            await acquire()
+        except Exception:  # noqa: BLE001 - MTU acquisition is best effort
+            logger.debug("could not acquire the ATT MTU", exc_info=True)
 
     def get_services(self) -> list[dict[str, Any]]:
         """Return all discovered GATT services and their characteristics."""
