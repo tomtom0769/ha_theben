@@ -172,6 +172,22 @@ class Device540MeshCoordinator:
     # Setup / shutdown
     # ------------------------------------------------------------------ #
 
+    def _create_background_task(self, coro, name: str) -> asyncio.Task:
+        """Start a long-running task without blocking Home Assistant startup.
+
+        Tasks created with ``async_create_task`` are awaited by
+        ``async_block_till_done`` during bootstrap, so a perpetual poll or
+        reconnect loop would time out the start-up phase.
+        ``async_create_background_task`` runs them in the background instead.
+        """
+        create = getattr(self.hass, "async_create_background_task", None)
+        if create is None:
+            return self.hass.async_create_task(coro)
+        try:
+            return create(coro, name=name)
+        except TypeError:
+            return create(coro)
+
     async def async_setup(self) -> None:
         """Load the context, connect to the proxy node and start services."""
         await self._async_load_context()
@@ -184,7 +200,7 @@ class Device540MeshCoordinator:
             LOGGER.warning("initial connect failed: %s (waiting for the reconnect loop)", err)
             self._connect_failures = max(self._connect_failures, 1)
             if self._reconnect_task is None or self._reconnect_task.done():
-                self._reconnect_task = self.hass.async_create_task(self._async_reconnect_loop())
+                self._reconnect_task = self._create_background_task(self._async_reconnect_loop(), "theben_device_540_reconnect")
             deadline = asyncio.get_event_loop().time() + 60.0
             while asyncio.get_event_loop().time() < deadline:
                 await asyncio.sleep(1)
@@ -200,7 +216,7 @@ class Device540MeshCoordinator:
         await self._async_ensure_composition()
         self._elements = self.elements_from_composition() or self._elements
         if self._poll_interval > 0 and self._elements:
-            self._poll_task = self.hass.async_create_task(self._async_poll_loop())
+            self._poll_task = self._create_background_task(self._async_poll_loop(), "theben_device_540_poll")
         self._register_services()
 
     async def async_reconnect(self) -> None:
@@ -218,7 +234,7 @@ class Device540MeshCoordinator:
         if self._reconnect_task is not None and not self._reconnect_task.done():
             return
         LOGGER.info("manual reconnect requested")
-        self._reconnect_task = self.hass.async_create_task(self._async_reconnect_loop())
+        self._reconnect_task = self._create_background_task(self._async_reconnect_loop(), "theben_device_540_reconnect")
 
     async def async_disconnect(self) -> None:
         """Disconnect the proxy deliberately and stay disconnected.
@@ -510,7 +526,7 @@ class Device540MeshCoordinator:
         if self._shutting_down or self._suppress_reconnect:
             return
         if self._reconnect_task is None or self._reconnect_task.done():
-            self._reconnect_task = self.hass.async_create_task(self._async_reconnect_loop())
+            self._reconnect_task = self._create_background_task(self._async_reconnect_loop(), "theben_device_540_reconnect")
 
     async def _async_reconnect_loop(self) -> None:
         """Reconnect with growing backoff; each attempt re-picks the best node."""
@@ -788,7 +804,7 @@ class Device540MeshCoordinator:
             self._elements = discovered
             self.async_add_element_entities()
             if self._poll_interval > 0 and self._poll_task is None:
-                self._poll_task = self.hass.async_create_task(self._async_poll_loop())
+                self._poll_task = self._create_background_task(self._async_poll_loop(), "theben_device_540_poll")
 
     # ------------------------------------------------------------------ #
     # Entities (derived from composition data after configure)
