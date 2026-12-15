@@ -150,6 +150,7 @@ class Device540MeshCoordinator:
         self._elements = elements or []
         self._store = Store(hass, 1, f"theben_device_540_{storage_key}")
         self._context_json = context_json or {}
+        self._context_from_storage = False
         self._device: Device540 | None = None
         self._poll_task: asyncio.Task | None = None
         self._send_lock = asyncio.Lock()
@@ -191,7 +192,11 @@ class Device540MeshCoordinator:
                     break
             else:
                 raise RuntimeError("could not connect to any proxy node within 60 s")
-        await self._async_ensure_provisioner_slot()
+        if not self._context_from_storage:
+            # The provisioner address is claimed once, when the project is
+            # imported. Later startups reuse the persisted address and must
+            # not ask the device for a new one.
+            await self._async_ensure_provisioner_slot()
         await self._async_ensure_composition()
         self._elements = self.elements_from_composition() or self._elements
         if self._poll_interval > 0 and self._elements:
@@ -243,19 +248,47 @@ class Device540MeshCoordinator:
         device = self._device
         if device.ctx.own_address in (None, bytearray.fromhex("0000")):
             return
+        for attempt in range(2):
+            try:
+                await device.get_next_provisioner_address()
+                # Re-apply the proxy filter: the Secure Network Beacon arrives
+                # only once per connection and was verified before the address
+                # request; the filter must match the current context.
+                await device.apply_proxy_filter()
+                LOGGER.info(
+                    "provisioner address 0x%s allocated (replay cache cleared)",
+                    device.ctx.own_address.hex(),
+                )
+                await self.async_persist()
+                return
+            except Exception as err:  # noqa: BLE001
+                LOGGER.warning(
+                    "could not request a fresh provisioner address (attempt %d/2): %s",
+                    attempt + 1,
+                    err,
+                )
+                if attempt == 0:
+                    # The vendor characteristic can be hidden by a stale cached
+                    # GATT service table: Home Assistant / BlueZ cache services
+                    # per address until the Bluetooth stack is restarted, which
+                    # is why reloading the integration alone does not help.
+                    # Drop the cache and reconnect so the services are
+                    # discovered again before retrying.
+                    await self._async_refresh_gatt_services()
         try:
-            await device.get_next_provisioner_address()
-            # Re-apply the proxy filter: the Secure Network Beacon arrives
-            # only once per connection and was verified before the address
-            # request; the filter must match the current context.
             await device.apply_proxy_filter()
-            LOGGER.info(
-                "provisioner address 0x%s allocated (replay cache cleared)",
-                device.ctx.own_address.hex(),
-            )
-            await self.async_persist()
         except Exception as err:  # noqa: BLE001
-            LOGGER.warning("could not request a fresh provisioner address: %s", err)
+            LOGGER.debug("could not re-apply the proxy filter: %s", err)
+
+    async def _async_refresh_gatt_services(self) -> None:
+        """Drop cached GATT services and reconnect so they are re-discovered."""
+        device = self._device
+        try:
+            await device.clear_service_cache()
+        except Exception:  # noqa: BLE001
+            LOGGER.debug("could not clear the GATT service cache", exc_info=True)
+        await self._async_disconnect_device()
+        await self._async_connect()
 
     async def _async_ensure_composition(self) -> None:
         """Fetch composition data for every device node missing it.
@@ -291,10 +324,12 @@ class Device540MeshCoordinator:
         stored = await self._store.async_load()
         if stored and stored.get("context"):
             self._context_json = stored["context"]
+            self._context_from_storage = True
             LOGGER.info("mesh context restored from storage (tx_seq=%s)", self._context_json.get("tx_seq"))
             return
         if not self._context_json:
             raise ContextImportError("no mesh context available (no import and no stored state)")
+        self._context_from_storage = False
 
     async def _async_connect(self) -> None:
         # Serialize: overlapping connect sequences (setup + reconnect loop)

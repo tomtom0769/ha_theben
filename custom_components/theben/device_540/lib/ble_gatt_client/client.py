@@ -171,6 +171,25 @@ class BleGattClient:
             await client.disconnect()
             logger.info(f"disconnected from {self._last_address}")
 
+    async def clear_service_cache(self) -> None:
+        """Clear the platform's cached GATT services for this device.
+
+        Home Assistant and BlueZ cache discovered services per address; a
+        stale entry hides characteristics until the Bluetooth stack is
+        restarted. Clearing it lets the next connect re-discover them.
+        """
+        client = self._client
+        clear = getattr(client, "clear_cache", None) if client is not None else None
+        if clear is None:
+            backend = getattr(client, "_backend", None) if client is not None else None
+            clear = getattr(backend, "clear_cache", None) if backend is not None else None
+        if clear is None:
+            return
+        try:
+            await clear()
+        except Exception:  # noqa: BLE001 - cache clearing is best effort
+            logger.debug("could not clear the GATT service cache", exc_info=True)
+
     async def reconnect(self, *, timeout: float = 10.0) -> None:
         """Disconnect and reconnect to the last connected address."""
 

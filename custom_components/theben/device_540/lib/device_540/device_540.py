@@ -276,6 +276,10 @@ class Device540:
     def is_connected(self) -> bool:
         return self._client.is_connected
 
+    async def clear_service_cache(self) -> None:
+        """Clear the cached GATT services so the next connect re-discovers them."""
+        await self._client.clear_service_cache()
+
     # Auto-reconnect
 
     def _on_disconnected(self) -> None:
