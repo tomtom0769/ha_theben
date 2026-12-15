@@ -67,6 +67,48 @@ SEND_GAP_S = 0.5
 STATUS_LISTENER_KIND_ONOFF = "onoff"
 STATUS_LISTENER_KIND_LEVEL = "level"
 
+MESH_PROXY_SERVICE_SHORT_UUID = 0x1828
+
+
+def _is_mesh_proxy_uuid(value: Any) -> bool:
+    """Return whether an advertised service-data key is the Mesh Proxy Service."""
+    if isinstance(value, int):
+        return value == MESH_PROXY_SERVICE_SHORT_UUID
+    text = str(value).lower().replace("-", "")
+    return text.startswith("00001828") or text == "1828"
+
+
+def _advertised_service_data(info: Any) -> dict[Any, Any]:
+    """Collect service data from both the service info and its advertisement."""
+    advertisement = getattr(info, "advertisement", None)
+    data: dict[Any, Any] = {}
+    for source in (
+        getattr(advertisement, "service_data", None),
+        getattr(info, "service_data", None),
+    ):
+        if isinstance(source, dict):
+            data.update(source)
+    return data
+
+
+def _advertises_network_id(info: Any, network_id: bytes) -> bool:
+    """Return whether the device advertises this mesh's Network ID.
+
+    Provisioned Mesh Proxy nodes advertise the 8-byte Network ID (derived from
+    the NetKey) in the Mesh Proxy Service data, so they can be matched without
+    relying on the device name.
+    """
+    for uuid, payload in _advertised_service_data(info).items():
+        if not _is_mesh_proxy_uuid(uuid):
+            continue
+        try:
+            value = bytes(payload)
+        except (TypeError, ValueError):
+            continue
+        if len(value) >= 8 and value[:8] == bytearray(network_id):
+            return True
+    return False
+
 
 def _resolve_bleak_client_class():
     """Return the best available BleakClient class with service caching.
@@ -151,6 +193,7 @@ class Device540MeshCoordinator:
         self._store = Store(hass, 1, f"theben_device_540_{storage_key}")
         self._context_json = context_json or {}
         self._context_from_storage = False
+        self._provisioner_slot_done = False
         self._device: Device540 | None = None
         self._poll_task: asyncio.Task | None = None
         self._send_lock = asyncio.Lock()
@@ -207,17 +250,45 @@ class Device540MeshCoordinator:
                 if self.connected:
                     break
             else:
-                raise RuntimeError("could not connect to any proxy node within 60 s")
-        if not self._context_from_storage:
+                # Do not fail the config entry when a node is not reachable yet
+                # (e.g. right after a host reboot, before Bluetooth has
+                # discovered it). Set up the entities from the known context
+                # and keep reconnecting in the background; they become
+                # available once a node appears.
+                LOGGER.warning(
+                    "no proxy node reachable after 60 s; continuing in the "
+                    "background and connecting when a node becomes visible"
+                )
+        if self.connected:
+            await self._async_finish_connection_setup()
+        else:
+            self._elements = self.elements_from_composition() or self._elements
+            if self._poll_interval > 0 and self._elements and self._poll_task is None:
+                self._poll_task = self._create_background_task(
+                    self._async_poll_loop(), "theben_device_540_poll"
+                )
+        self._register_services()
+
+    async def _async_finish_connection_setup(self) -> None:
+        """Run the steps that need a live proxy connection.
+
+        Called after a successful initial connect or reconnect. Safe to call
+        repeatedly: composition is only fetched for nodes that lack it, and the
+        provisioner slot and poll task are created once.
+        """
+        if not self._context_from_storage and not self._provisioner_slot_done:
             # The provisioner address is claimed once, when the project is
             # imported. Later startups reuse the persisted address and must
             # not ask the device for a new one.
+            self._provisioner_slot_done = True
             await self._async_ensure_provisioner_slot()
         await self._async_ensure_composition()
         self._elements = self.elements_from_composition() or self._elements
-        if self._poll_interval > 0 and self._elements:
-            self._poll_task = self._create_background_task(self._async_poll_loop(), "theben_device_540_poll")
-        self._register_services()
+        if self._poll_interval > 0 and self._elements and self._poll_task is None:
+            self._poll_task = self._create_background_task(
+                self._async_poll_loop(), "theben_device_540_poll"
+            )
+        self.async_add_element_entities()
 
     async def async_reconnect(self) -> None:
         """Public entry point for a manual reconnect (also used by services).
@@ -408,7 +479,12 @@ class Device540MeshCoordinator:
         return candidates
 
     def _visible_proxies(self) -> list[tuple[str, int]]:
-        """Return visible context node addresses sorted by RSSI (best first)."""
+        """Return visible context node addresses sorted by RSSI (best first).
+
+        A device is a candidate when it advertises this mesh's Network ID (the
+        spec-compliant Mesh Proxy Service data, which does not depend on the
+        advertised name) or when its advertised name matches a context node.
+        """
         try:
             from homeassistant.components import bluetooth
         except ImportError:  # pragma: no cover
@@ -418,9 +494,11 @@ class Device540MeshCoordinator:
             for node in self.nodes()
             if node.get("name")
         ]
-        if not node_names:
+        network_id = getattr(getattr(self._device, "ctx", None), "network_id", None)
+        if not node_names and not network_id:
             return []
         candidates: dict[str, int] = {}
+        discovered: list[str] = []
         try:
             infos = tuple(bluetooth.async_discovered_service_info(self.hass, connectable=True))
         except Exception:  # noqa: BLE001
@@ -428,12 +506,28 @@ class Device540MeshCoordinator:
         for info in infos:
             advertisement = getattr(info, "advertisement", None)
             name = str(getattr(advertisement, "local_name", None) or getattr(info, "name", None) or "").strip().lower()
-            if not name or not any(node_name == name or node_name in name for node_name in node_names):
+            discovered.append(name or str(getattr(info, "address", "?")))
+            name_match = bool(name) and any(
+                node_name == name or node_name in name for node_name in node_names
+            )
+            network_match = (
+                network_id is not None and _advertises_network_id(info, network_id)
+            )
+            if not name_match and not network_match:
                 continue
             rssi = int(getattr(advertisement, "rssi", -999) or -999)
             previous = candidates.get(info.address)
             if previous is None or rssi > previous:
                 candidates[info.address] = rssi
+        if not candidates:
+            LOGGER.debug(
+                "no matching proxy among %d discovered device(s): %s "
+                "(context nodes: %s, network id: %s)",
+                len(infos),
+                ", ".join(discovered[:20]) or "-",
+                ", ".join(node_names) or "-",
+                network_id.hex() if network_id else "-",
+            )
         return sorted(candidates.items(), key=lambda item: item[1], reverse=True)
 
     def _build_device(self) -> Device540:
@@ -542,6 +636,7 @@ class Device540MeshCoordinator:
                 if not self.connected:
                     raise RuntimeError("connection dropped immediately after reconnect")
                 self._connected_since = asyncio.get_event_loop().time()
+                await self._async_finish_connection_setup()
                 await self.async_persist()
                 return
             except Exception as err:  # noqa: BLE001
